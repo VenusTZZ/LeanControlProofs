@@ -1,0 +1,41 @@
+  intro a R ε d U ha hR hε hd hU
+  constructor
+  · rintro ⟨K, hK⟩
+    have edge := hK R R (abs_of_nonneg hR).le (by simpa using hε)
+    have sat := (abs_le.mp edge.1).1
+    have top := (abs_le.mp (edge.2 d (abs_of_nonneg hd).le)).2
+    let m := min R ε
+    have hm : 0 ≤ m := le_min hR hε
+    have hr : |m| ≤ R := (abs_of_nonneg hm).le.trans (min_le_left _ _)
+    have he : |m| ≤ ε := (abs_of_nonneg hm).le.trans (min_le_right _ _)
+    have plus := hK m 0 hr (by simpa using he)
+    have minus := hK (-m) 0 (by rwa [abs_neg]) (by simpa using he)
+    change _ ∧ a * m + d ≤ R
+    exact ⟨by linarith, by linarith [(abs_le.mp (plus.2 d (abs_of_nonneg hd).le)).2,
+      (abs_le.mp (minus.2 (-d) (by rw [abs_neg, abs_of_nonneg hd]))).1]⟩
+  · rintro ⟨sat, noise⟩
+    -- Ignore an observation less informative than the known state interval.
+    let z (y : ℝ) := if ε ≤ R then y else 0
+    refine ⟨fun y => max (-U) (min U (-a * z y)), ?_⟩
+    intro x y hx hy
+    have err : |z y - x| ≤ min R ε := by
+      by_cases h : ε ≤ R
+      · simpa [z, h, min_eq_right h] using hy
+      · simpa [z, h, min_eq_left (le_of_not_ge h)] using hx
+    have lo := mul_le_mul_of_nonneg_left (abs_le.mp err).1 ha
+    have hi := mul_le_mul_of_nonneg_left (abs_le.mp err).2 ha
+    have xl := mul_le_mul_of_nonneg_left (abs_le.mp hx).1 ha
+    have xu := mul_le_mul_of_nonneg_left (abs_le.mp hx).2 ha
+    refine ⟨abs_le.mpr ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩, ?_⟩
+    intro w hw
+    dsimp only
+    obtain ⟨wl, wu⟩ := abs_le.mp hw
+    rcases le_total U (-a * z y) with h | h
+    · rw [min_eq_left h, max_eq_right (by linarith : -U ≤ U)]
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    rw [min_eq_right h]
+    rcases le_total (-U) (-a * z y) with g | g
+    · rw [max_eq_right g]
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    · rw [max_eq_left g]
+      exact abs_le.mpr ⟨by linarith, by linarith⟩

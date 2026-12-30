@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "LCP-008",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "discrete-stability",
+  "route": "lyapunov",
+  "title": "从能量收缩率推导状态指数界",
+  "source": "LeanControlProofs 自拟题，基于 Lyapunov 双边估计，使用 Mathlib 实数平方根",
+  "statement": "给定实数 0 < m ≤ M 和 0 < q < 1。设 s(k) ≥ 0 为状态长度，E(k) 为实数能量。若对所有自然数 k 都有 m s(k)² ≤ E(k) ≤ M s(k)² 和 E(k+1) ≤ q E(k)，证明 s(k) ≤ √(M/m) (√q)^k s(0) 对所有 k 成立。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Analysis.Real.Sqrt",
+      "Mathlib.Tactic.Linarith",
+      "Mathlib.Tactic.Positivity"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "energy_to_state_bound",
+    "type": "∀ m M q : ℝ, 0 < m → m ≤ M → 0 < q → q < 1 →\n      ∀ s E : ℕ → ℝ, (∀ k, 0 ≤ s k) →\n      (∀ k, m * s k ^ 2 ≤ E k ∧ E k ≤ M * s k ^ 2) →\n      (∀ k, E (k + 1) ≤ q * E k) →\n      ∀ k, s k ≤ Real.sqrt (M / m) * Real.sqrt q ^ k * s 0",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

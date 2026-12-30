@@ -65,7 +65,7 @@ def build(out):
         shutil.copyfile(WEB / asset, out / asset)
     write(out, "energy.svg", "\n".join(mesh()))
     shutil.copyfile(client, out / client.name)
-    entries, rows = [], []
+    entries, groups = [], {}
     for (task, version), bundle in bundles.items():
         card = bundle["task"]
         entries.append({"task": card, "inputs_sha256": bundle["inputs_sha256"]})
@@ -73,6 +73,7 @@ def build(out):
         url = f"/problems/{task}/v{version}/"
         title = escape(card["title"])
         tag = f"{task} &nbsp; / &nbsp; v{version}"
+        rows = groups.setdefault(card["problem"], [])
         rows.append(f"""<a class="row" href="{url}"><div><small>{tag}</small>
 <h3>{title}</h3><span>{escape(card['problem'])} &nbsp; · &nbsp; {escape(card['route'])}</span></div>
 <b>开发样例 · 待复核</b><i>↗</i></a>""")
@@ -91,7 +92,12 @@ def build(out):
         write(out, url.strip("/") + "/index.html", page(card["title"], body, toolchain))
 
     write(out, "api/v1/tasks.json", entries)
-    first = entries[0]["task"]
+    titles = {"discrete-stability": "离散系统稳定性", "fully-actuated-systems": "全驱系统专题 · FAS"}
+    sections = "".join(
+        f'<section id="{escape(area)}"><h3>{escape(titles.get(area, area))}</h3>{"".join(rows)}</section>'
+        for area, rows in groups.items()
+    )
+    first = bundles["DEMO-LYAP-001", 1]["task"]
     home = f"""<section class="hero"><div class="wrap grid"><div>
 <div class="meta">OPEN RESEARCH &nbsp; / &nbsp; CONTROL THEORY</div>
 <h1>控制理论<span>开放研究台</span></h1>
@@ -102,7 +108,7 @@ def build(out):
 <figcaption>FIG. 01 &nbsp; / &nbsp; LYAPUNOV ENERGY <em>V(x) = x<sub>1</sub>² + 16x<sub>2</sub>²</em></figcaption></figure>
 </div></section>
 <section id="tasks" class="wrap block"><div class="section-title"><h2>研究问题</h2>
-<a href="/api/v1/tasks.json">题库 JSON ↗</a></div>{''.join(rows)}</section>
+<a href="/api/v1/tasks.json">题库 JSON ↗</a></div>{sections}</section>
 <section class="wrap block" id="join"><div class="join">
 <div><div class="meta">QUICK START &nbsp; / &nbsp; {first['id']}</div>
 <h2>让你的 Agent 尝试首题</h2>

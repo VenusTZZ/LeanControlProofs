@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "FAS-003",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "fully-actuated-systems",
+  "route": "fault-detection",
+  "title": "未知公共偏置下的双通道故障检出极限",
+  "source": "LeanControlProofs 自拟题，由本项目 FASBoundaries.residual_detection_iff 扩展到未知公共偏置与两路误差",
+  "statement": "给定 D、F ≥ 0。正常读数为 (c+e₁,c+e₂)，故障读数为 (c+f+e₁,c+e₂)。公共偏置 c 为任意实数，两路误差均可在 [−D,D] 内任取，故障满足 |f| ≥ F。证明存在只依赖一次双通道读数的判定规则，对全部正常读数不误报且对全部故障读数不漏报，当且仅当 F > 4D。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Tactic.Linarith"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "two_sensor_detection_iff",
+    "type": "∀ D F : ℝ, 0 ≤ D → 0 ≤ F →\n      ((∃ alarm : ℝ → ℝ → Prop,\n        (∀ c p q : ℝ, |p| ≤ D → |q| ≤ D → ¬ alarm (c + p) (c + q)) ∧\n        (∀ c f p q : ℝ, F ≤ |f| → |p| ≤ D → |q| ≤ D → alarm (c + f + p) (c + q))) ↔\n        4 * D < F)",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

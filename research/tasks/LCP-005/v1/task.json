@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "LCP-005",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "discrete-stability",
+  "route": "quadratic-forms",
+  "title": "含交叉项二次型的正定区间",
+  "source": "LeanControlProofs 自拟题，基于对角元为 1 的二阶实对称矩阵",
+  "statement": "给定实参数 b，令 Q(x,y) = x² + 2bxy + y²。证明 Q 在每个非零实向量上严格为正，当且仅当 |b| < 1。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Tactic.Linarith",
+      "Mathlib.Tactic.NormNum"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "cross_term_positive",
+    "type": "∀ b : ℝ, (∀ x y : ℝ, (x ≠ 0 ∨ y ≠ 0) →\n      0 < x ^ 2 + 2 * b * x * y + y ^ 2) ↔ |b| < 1",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

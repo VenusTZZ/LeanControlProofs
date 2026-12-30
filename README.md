@@ -24,6 +24,10 @@ Starting at $(0,1)$, the system visits $(2,0)$ and then $(0,0)$. The Euclidean l
 
 Prefer to work by hand? [Export the task](research/README.md) and edit only the proof body in `Solution.lean`.
 
+[Explore ten more development tasks](research/README.md) on discrete dynamics, state feedback, quadratic forms, Lyapunov bounds and counterexamples. Each has a Lean statement and a public reference proof. All await independent review.
+
+The [fully actuated systems track](research/README.md#全驱系统专题) adds three draft problems on noisy output feedback, nonlinear safety and fault detection.
+
 <details>
 <summary>See the bound and inspect the Lean proof</summary>
 

@@ -1,0 +1,25 @@
+  intro b m M
+  constructor
+  · intro h
+    obtain ⟨lp, up⟩ := h 1 1
+    obtain ⟨lm, um⟩ := h 1 (-1)
+    rcases le_total 0 b with hb | hb
+    · rw [abs_of_nonneg hb]
+      constructor <;> linarith
+    · rw [abs_of_nonpos hb]
+      constructor <;> linarith
+  · rintro ⟨hm, hM⟩ x y
+    have hs := add_nonneg (sq_nonneg x) (sq_nonneg y)
+    constructor
+    · apply (mul_le_mul_of_nonneg_right hm hs).trans
+      rcases le_total 0 b with hb | hb
+      · rw [abs_of_nonneg hb]
+        linarith [mul_nonneg hb (sq_nonneg (x + y))]
+      · rw [abs_of_nonpos hb]
+        linarith [mul_nonneg (neg_nonneg.mpr hb) (sq_nonneg (x - y))]
+    · apply le_trans _ (mul_le_mul_of_nonneg_right hM hs)
+      rcases le_total 0 b with hb | hb
+      · rw [abs_of_nonneg hb]
+        linarith [mul_nonneg hb (sq_nonneg (x - y))]
+      · rw [abs_of_nonpos hb]
+        linarith [mul_nonneg (neg_nonneg.mpr hb) (sq_nonneg (x + y))]

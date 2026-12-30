@@ -1,0 +1,25 @@
+  intro f b R ε d L U β _ hε _ hL hU hβ budget lip gain K x y w init sensor noise step
+  have measured (k : ℕ) (hx : |x k| ≤ R) : |y k| ≤ R + ε := by
+    have h := abs_add_le (y k - x k) (x k)
+    rw [sub_add_cancel] at h
+    linarith [sensor k]
+  have safe (k : ℕ) : |x k| ≤ R := by
+    induction k with
+    | zero => exact init
+    | succ k ih =>
+      have hy := measured k ih
+      have hb := hβ.trans_le (gain _ hy).2
+      have hf := lip (x k) (y k) (by linarith) hy
+      rw [abs_sub_comm (x k)] at hf
+      have herr := hf.trans (mul_le_mul_of_nonneg_left (sensor k) hL)
+      rw [step]
+      dsimp [K]
+      rw [mul_div_cancel₀ _ hb.ne', ← sub_eq_add_neg]
+      exact (abs_add_le _ _).trans ((add_le_add herr (noise k)).trans budget)
+  intro k
+  obtain ⟨hf, hb⟩ := gain _ (measured k (safe k))
+  have pos := hβ.trans_le hb
+  refine ⟨safe k, ?_⟩
+  dsimp [K]
+  rw [abs_div, abs_neg, abs_of_pos pos, div_le_iff₀ pos, mul_comm U]
+  exact hf.trans (mul_le_mul_of_nonneg_right hb hU)

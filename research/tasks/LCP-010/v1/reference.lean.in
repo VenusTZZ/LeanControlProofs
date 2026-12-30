@@ -1,0 +1,13 @@
+  intro u z h₀ step M _
+  let s := (z 0).1 + (z 0).2
+  have orbit (k : ℕ) : (z k).1 + (z k).2 = 2 ^ k * s := by
+    induction k with
+    | zero => simp [s]
+    | succ k ih =>
+      rw [step, pow_succ', mul_assoc, ← ih]
+      dsimp
+      ring
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (M / s) (by norm_num : (1 : ℝ) < 2)
+  refine ⟨k, ?_⟩
+  rw [orbit]
+  exact (div_lt_iff₀ h₀).mp hk

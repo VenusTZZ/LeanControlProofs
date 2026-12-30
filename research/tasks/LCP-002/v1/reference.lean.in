@@ -1,0 +1,13 @@
+  intro x hx step M hM
+  have even : ∀ n : ℕ, x (2 * n) = 4 ^ n * x 0 := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Nat.mul_succ, show 2 * n + 2 = 2 * n + 1 + 1 by rfl, step, step, ih, pow_succ]
+      ring
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (M / x 0) (by norm_num : (1 : ℝ) < 4)
+  have he : M < x (2 * n) := by rw [even]; exact (div_lt_iff₀ hx).mp hn
+  refine ⟨n, he, ?_⟩
+  rw [step]
+  linarith

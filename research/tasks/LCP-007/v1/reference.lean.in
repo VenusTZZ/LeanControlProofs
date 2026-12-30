@@ -1,0 +1,10 @@
+  intro F V
+  have step (z : State) : V (F z) ≤ 3 / 4 * V z := by
+    dsimp [V, F]
+    linarith [sq_nonneg (z.1 - z.2), sq_nonneg z.2]
+  intro z k
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
+    exact (step _).trans (mul_le_mul_of_nonneg_left ih (by norm_num))

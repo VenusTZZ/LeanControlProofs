@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "LCP-009",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "discrete-stability",
+  "route": "transient-growth",
+  "title": "任意大的首步放大与后续几何衰减",
+  "source": "LeanControlProofs 自拟题，基于带可调非对角元的二维系统",
+  "statement": "令 S(x,y) = x² + y²。给定任意实数 R > 1，证明存在 a > 0，使 F(x,y) = (ay, y/2) 在单位初态 (0,1) 的第一步满足 S(F(0,1)) > R，同时对所有初态 z 和自然数 k 都满足 S(F^(k+1)(z)) = (1/4)^k S(F(z))。R 衡量的是长度平方的放大。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Tactic.Linarith",
+      "Mathlib.Tactic.NormNum",
+      "Mathlib.Tactic.Ring"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "transient_amplification",
+    "type": "let S : State → ℝ := fun z => z.1 ^ 2 + z.2 ^ 2\n    ∀ R : ℝ, 1 < R → ∃ a : ℝ, 0 < a ∧\n      let F : State → State := fun z => (a * z.2, z.2 / 2)\n      R < S (F (0, 1)) ∧\n        ∀ z : State, ∀ k : ℕ, S (F^[k + 1] z) = (1 / 4 : ℝ) ^ k * S (F z)",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

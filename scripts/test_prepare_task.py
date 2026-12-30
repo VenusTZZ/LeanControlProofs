@@ -1,4 +1,4 @@
-"""Integration checks for the public development task. Run after lake build."""
+"""Integration checks for public development tasks. Run after lake build."""
 
 import json
 import os
@@ -70,9 +70,14 @@ class TaskWorkspace(unittest.TestCase):
             reject(unapproved, "permitted_axioms")
 
     def test_model_and_proof_are_separate(self):
+        for card in sorted((RESEARCH / "tasks").glob("*/v*/task.json")):
+            with self.subTest(task=card.parent.relative_to(RESEARCH)):
+                self.check_export(card.parent)
+
+    def check_export(self, task):
         with TemporaryDirectory() as tmp:
             out = Path(tmp) / "solver"
-            prepare(TASK, out)
+            prepare(task, out)
             self.assertEqual(
                 {str(p.relative_to(out)) for p in out.rglob("*") if p.is_file()},
                 {
@@ -133,7 +138,7 @@ class TaskWorkspace(unittest.TestCase):
                     self.assertIn(module, probe.stdout)
 
             # Only now introduce the trusted answer, as a proof body under the same statement.
-            proof = (TASK / "reference.lean.in").read_text()
+            proof = (task / "reference.lean.in").read_text()
             lean = json.loads((out / "task.json").read_text())["lean"]
             name = f"{lean['namespace']}.{lean['theorem']}"
             source = template.removesuffix("  skip\n") + proof + f"\n#print axioms {name}\n"

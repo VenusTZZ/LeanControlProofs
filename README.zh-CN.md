@@ -24,6 +24,10 @@ $$
 
 也可以[手动导出题包](research/README.md)，只修改 `Solution.lean` 中的证明体。
 
+[另外十道开发题](research/README.md)涵盖离散动力学、状态反馈、二次型、Lyapunov 估计与反例。每题都有 Lean 声明和公开参考证明，均待独立复核。
+
+[全驱系统专题](research/README.md#全驱系统专题)另有三道草稿，研究含噪输出反馈、非线性闭环安全性和故障检出极限。
+
 <details>
 <summary>查看最优界和 Lean 证明</summary>
 

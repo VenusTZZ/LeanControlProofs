@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "LCP-003",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "discrete-stability",
+  "route": "state-feedback",
+  "title": "从目标闭环映射反求反馈增益",
+  "source": "LeanControlProofs 自拟题，沿用 FeedbackModel.plant 的单输入模型",
+  "statement": "系统为 x⁺ = (2x₁ + u, 0)，采用正号约定 u = k₁x₁ + k₂x₂。给定任意实数 a、b、k₁、k₂，证明闭环对所有二维实状态都等于 (a x₁ + b x₂, 0)，当且仅当 k₁ = a − 2 且 k₂ = b。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Tactic.Linarith",
+      "Mathlib.Tactic.NormNum",
+      "Mathlib.Tactic.Ring"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "feedback_realization",
+    "type": "∀ a b k₁ k₂ : ℝ,\n      (∀ x : State, plant x (k₁ * x.1 + k₂ * x.2) = (a * x.1 + b * x.2, 0)) ↔\n        k₁ = a - 2 ∧ k₂ = b",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}
