@@ -4,7 +4,7 @@ LeanControlProofs 的目标是建设一个面向控制理论的 AI 原生（AI-n
 
 **优先复用已有库。** 数学基础优先选用 Mathlib 和经过兼容性验证的领域库。项目重点建设人和 Agent 共用的研究任务、可自动验收的证明提交和可追溯的科研成果。
 
-**当前阶段为首例验证。** [二维状态反馈案例](LeanControlProofs/StateFeedback.lean)和 [ControlLib v1.0 集成证明](LeanControlProofs/ControlLibFeedback.lean)已在 ARM64 上编译通过，尚待独立同行复核。[首题 DEMO-LYAP-001 v1](research/README.md) 已可导出为独立的 Lean 开发工作区。十题评测和自动验收仍在规划中，详见[工作计划](WORK_PLAN.md)。
+**当前阶段为首例验证。** [二维状态反馈案例](LeanControlProofs/StateFeedback.lean)和 [ControlLib v1.0 集成证明](LeanControlProofs/ControlLibFeedback.lean)已在 ARM64 上编译通过，尚待独立同行复核。[首题 DEMO-LYAP-001 v1](research/README.md) 已可导出为独立的 Lean 开发工作区。[本地验收器](research/Comparator.md)已接入 Lean 4.36 的 `lake comparator`，仅用于可信开发样例。十题评测仍在规划中，详见[工作计划](WORK_PLAN.md)。
 
 ## 本地复现
 
