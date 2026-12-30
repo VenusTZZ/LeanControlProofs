@@ -40,10 +40,26 @@ class StaticPilot(unittest.TestCase):
                     result = subprocess.run(client + ["submit"], cwd=solver, env=env, capture_output=True)
                     self.assertEqual(result.returncode, 2)
                     self.assertIn("static_site_read_only", json.loads(result.stdout)["diagnostic"])
+                    # These failures must precede Lake execution, including on CI without Lean.
+                    def expect_error(name, prior, diagnostic):
+                        command = client + ["pr", "prepare", name, "--out", "../review",
+                                            "--idea", "demo", "--prior-work", prior,
+                                            "--libraries", "Mathlib", "--ai", "None"]
+                        result = subprocess.run(command, cwd=solver, env=env, capture_output=True)
+                        self.assertEqual(result.returncode, 2)
+                        self.assertEqual(json.loads(result.stdout)["diagnostic"], diagnostic)
+                        self.assertFalse((root / "review").exists())
+
+                    expect_error("../escape", "None", "invalid_proof_name")
+                    expect_error("demo", "  ", "incomplete_disclosure")
+                    solution = solver / "Solution.lean"
+                    solution.write_text("example : True := by trivial\n")
+                    expect_error("demo", "None", "header_mismatch")
                     index = out / "api/v1/tasks/DEMO-LYAP-001/versions/1/bundle.json"
                     bundle = json.loads(index.read_text())
                     bundle["files"]["Solution.lean"] = "modified"
                     index.write_text(json.dumps(bundle))
+                    expect_error("demo", "None", "bundle_mismatch")
                     result = subprocess.run(client + ["task", "checkout", "DEMO-LYAP-001", "--out", "bad"],
                                             env=env, cwd=root, capture_output=True)
                     self.assertEqual(json.loads(result.stdout)["diagnostic"], "bundle_mismatch")

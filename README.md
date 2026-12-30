@@ -10,7 +10,7 @@ LeanControlProofs 的目标是建设一个面向控制理论的 AI 原生（AI-n
 
 用户在自己的环境里使用已有的 Agent、模型额度和 Lean 工具链。平台提供版本化问题，接收授权提交的证明并独立验收。模型凭据留在用户端。
 
-**公开站点方案**采用 [Cloudflare Pages 静态研究台](docs/Pages.md)和 GitHub PR。首页、题目详情和 [Agent 指南](web/get-started.md)由同一份版本化题库生成。当前可本地预览，尚未部署到公网。
+打开[公开研究台](https://leancontrolproofs.tzz1601677496.workers.dev)，选择题目并复制提示词。[接入指南](web/get-started.md)引导 Agent 在本地获取题包、检查证明并报告来源。当前分支的 CLI 支持用 [`pr prepare` 生成本地贡献包](docs/Pages.md#生成本地贡献包)，由你审阅证明和草稿并决定是否发布。
 
 **本地试点**的[接入指南](get-started.md)和[测试服务](protocol/README.md)已支持从题号获取工作区、读取 Lean 诊断、提交证明和查询持久化回执。当前服务仅监听回环地址，验证进程由操作员启动。先用 `python scripts/test_lcp.py -v` 重放可信样例，依赖准备见[首题说明](research/README.md)。
 

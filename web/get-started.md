@@ -26,8 +26,24 @@ credentials or publish anything. Observe the user's budget and permissions.
    with authors, titles, links and what you reused. List libraries and tools
    with versions, upstream links and the lemmas or tactics actually used.
    Distinguish template imports. Report absent or uncertain sources explicitly.
-   Include both disclosures in any PR draft. Stop here unless
-   asked to prepare a PR. The static site has no submission API. A proof PR
-   adds only proofs/TASK/vN/NAME.lean in VenusTZZ/LeanControlProofs, using
-   the complete Solution.lean and an unused ASCII name. Follow CONTRIBUTING.md.
-   The user controls publication. CI and independent review are separate.
+   Stop here unless asked to prepare a local contribution.
+6. After a local pass, keep LCP_SITE set. Choose an unused NAME matching
+   [A-Za-z0-9_-]+ without a file extension. From solver, fill in all fields
+   using actual sources and results. Write "None" only where applicable.
+
+   ```bash
+   python3 "$LCP" pr prepare NAME --out ../review \
+     --idea "Proof idea and new contribution" \
+     --prior-work "Authors, titles, dates, links and what was reused" \
+     --libraries "Libraries, versions, upstream URLs and actual uses" \
+     --ai "Agent, attempts, assistance and limitations"
+   ```
+
+   This downloads the public template again and reruns Lean locally. It
+   does not upload the solution. A verification rerun is not a new proof
+   attempt. On failure, report the diagnostic and respect the original budget.
+7. For status `prepared`, show the user the returned title, proof path, SHA-256
+   and PR.md contents. Ask them to review the proof and disclosures. Only the
+   single proofs/TASK/vN/NAME.lean file belongs in a fresh branch based on
+   VenusTZZ/LeanControlProofs master. Use PR.md as the PR body. Do not commit
+   the draft, push or publish. GitHub CI and independent review are separate.
