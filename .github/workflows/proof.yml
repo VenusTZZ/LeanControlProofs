@@ -21,9 +21,25 @@ jobs:
       - name: Install checker dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bubblewrap elan
+          sudo apt-get install -y apparmor bubblewrap elan
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install jsonschema==4.26.0
           lake --version
+      - name: Check Lake sandbox support
+        run: |
+          probe() {
+            bwrap --unshare-all --ro-bind / / --dev /dev --proc /proc -- /usr/bin/true
+          }
+          # Ubuntu 24.04 restricts unprivileged user namespaces. Grant only bwrap
+          # the userns permission on this disposable runner, never the Lean process.
+          if ! probe; then
+            sudo apparmor_parser -r <<'PROFILE'
+          abi <abi/4.0>,
+          profile lcp-bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+            probe
+          fi
       - name: Verify the added proof against the base task
         run: '"$RUNNER_TEMP/venv/bin/python" scripts/check_proof_pr.py "$GITHUB_SHA"'
