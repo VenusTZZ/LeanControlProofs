@@ -1,0 +1,51 @@
+# 方案 A · 静态研究台
+
+Git 保存权威题卡、模型和合并的证明。Cloudflare Pages 发布只读页面和题包。参与者使用已有的 Agent、模型额度和本地 Lean，自己决定是否通过 GitHub PR 贡献证明。部署不需要常驻应用服务器、模型密钥或 Task 04 的共享令牌。
+
+## 在本机预览
+
+在仓库根目录使用 Python 3.10+。输出目录必须是新目录，避免旧文件进入公开站点。
+
+```bash
+python3 -m venv .lake/task-env
+source .lake/task-env/bin/activate
+python -m pip install jsonschema==4.26.0
+python scripts/test_static.py -v
+preview=$(mktemp -d)
+python scripts/build_site.py "$preview/site"
+python -m http.server 8080 --bind 127.0.0.1 --directory "$preview/site"
+```
+
+访问 [本地研究台](http://127.0.0.1:8080/)，选择题目并复制提示词。不要直接双击 HTML，资源和 CLI 都使用站点根路径。另一终端可从仓库根目录验证只读客户端。
+
+```bash
+export LCP_SITE=http://127.0.0.1:8080
+export LCP="$PWD/scripts/lcp.py"
+python3 "$LCP" task list
+python3 "$LCP" task checkout DEMO-LYAP-001 --version 1 --out "$(mktemp -d)/solver"
+```
+
+设置 `LCP_SITE` 后，客户端通过 HTTPS 或本地预览地址读取 `/api/v1/tasks.json` 和 `/api/v1/tasks/{id}/versions/{version}/bundle.json`。使用 [Task 02 的导出器](../scripts/prepare_task.py)核对题包，构建时仅复制公开文件。模板不含参考解。静态模式禁用 `submit` 和回执查询。需要演练本地服务时先 `unset LCP_SITE`，再按[本地协议](../protocol/README.md)操作。
+
+[静态接入文档](../web/get-started.md)发布为站点根目录的 `/get-started.md`，独立于仓库根目录的本地试点指南。复制按钮从当前站点地址和客户端文件计算接入信息。摘要能发现文件变化，仍需信任发布站点。
+
+## Cloudflare Pages 设置
+
+建议在代码合入后使用 [GitHub 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)。为该项目只授权目标仓库，初期关闭未审查分支的预览构建。
+
+| 配置 | 值 |
+| --- | --- |
+| 仓库 | `VenusTZZ/LeanControlProofs` |
+| 生产分支 | `master` |
+| 根目录 | 仓库根目录 |
+| 框架 | 无 |
+| 构建命令 | `python3 -m pip install jsonschema==4.26.0 && python3 scripts/build_site.py dist` |
+| 输出目录 | `dist` |
+
+也可将生成目录的内容打包，在独立的 Direct Upload 项目中手动预览。Git 集成和手动上传是不同的项目模式。仅发布生成目录，禁止把仓库根目录、工作区、SQLite 数据库或令牌放入公开目录。部署后检查实际域名的首页、题目页、提示词、客户端下载和题包校验。当前代码中没有绑定域名。
+
+## PR 与复核
+
+遵循[贡献说明](../CONTRIBUTING.md)。[工作流](../.github/workflows/proof.yml)只处理涉及 `proofs/` 的 PR。读取目标分支上的任务和工具，从 Git 的合并树提取唯一新增的普通证明文件，拒绝夹带改动。先获取锁定依赖的缓存，再写入待验证源码。执行 Lake 沙箱版比较器，禁止使用本地免沙箱选项。
+
+首次启用时需要先合入基础工作流，再通过独立的样例 PR 测试托管 Runner 的网络、磁盘和 bubblewrap 权限。未完成该测试前只用于开发。维护者需要检查工作流本身是否被 PR 修改，并核对验收结果和题意。页面列出的已合并文件只表示 Git 收录状态，不自动认定为已同行复核或正式成绩。

@@ -4,6 +4,12 @@
 
 项目正在验证首个 Lean 案例。下文给出首批任务的验收方法。可按[本地验收说明](research/Comparator.md)重放开发样例。正式评测和持续集成尚未配置。
 
+## 通过 GitHub 贡献一份证明
+
+按[静态研究台指南](docs/Pages.md)获取指定版本。在解题目录内只替换 `Solution.lean` 的证明体，完成本地预检。准备 PR 时仅新增一个文件 `proofs/<题号>/v<版本>/<名称>.lean`，内容为完整的 `Solution.lean`。例如 `proofs/DEMO-LYAP-001/v1/energy-bound.lean`。名称使用英文字母、数字、连字符或下划线，文件不超过 1 MiB。首题为公开开发样例，不计作独立研究成果。
+
+在 PR 中说明题号、版本、证明思路、复用的引理、AI 参与情况和本地复现结果。由贡献者本人审阅并决定发布。验收器从目标分支读取权威题面，题卡、依赖、工作流或其他文件的变动应单独讨论。环境故障待修复后重试，不能据此认定证明错误。
+
 ## 选择任务
 
 先搜索仓库、[已有问题](https://github.com/VenusTZZ/LeanControlProofs/issues)和[待合并的改动](https://github.com/VenusTZZ/LeanControlProofs/pulls)。同一命题可能使用不同的定理名、反馈符号或等价的矩阵表示。已有工作时，说明你能补齐哪一步。

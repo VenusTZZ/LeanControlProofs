@@ -1,0 +1,83 @@
+"""Exercise the Pages bundle and the Git input boundary without cloud credentials."""
+
+from functools import partial
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+
+from build_site import build
+from check_proof_pr import extract
+from prepare_task import RESEARCH
+
+
+class StaticPilot(unittest.TestCase):
+    def test_download_and_read_only_client(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = root / "site"
+            out.mkdir()
+            build(out)
+            self.assertTrue((out / "problems/DEMO-LYAP-001/v1/index.html").is_file())
+            self.assertFalse(list(out.rglob("*reference*")))
+            handler = partial(SimpleHTTPRequestHandler, directory=out)
+            with HTTPServer(("127.0.0.1", 0), handler) as server:
+                thread = Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    env = dict(os.environ, LCP_SITE=f"http://127.0.0.1:{server.server_port}")
+                    client = [sys.executable, "-I", str(out / "lcp.py")]
+                    subprocess.run(client + ["task", "checkout", "DEMO-LYAP-001"], env=env,
+                                   cwd=root, check=True, capture_output=True)
+                    solver = root / "DEMO-LYAP-001"
+                    lock = RESEARCH / "tasks/DEMO-LYAP-001/v1/inputs.sha256"
+                    self.assertEqual((solver / "inputs.sha256").read_bytes(), lock.read_bytes())
+                    result = subprocess.run(client + ["submit"], cwd=solver, env=env, capture_output=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("static_site_read_only", json.loads(result.stdout)["diagnostic"])
+                    index = out / "api/v1/tasks/DEMO-LYAP-001/versions/1/bundle.json"
+                    bundle = json.loads(index.read_text())
+                    bundle["files"]["Solution.lean"] = "modified"
+                    index.write_text(json.dumps(bundle))
+                    result = subprocess.run(client + ["task", "checkout", "DEMO-LYAP-001", "--out", "bad"],
+                                            env=env, cwd=root, capture_output=True)
+                    self.assertEqual(json.loads(result.stdout)["diagnostic"], "bundle_mismatch")
+                    self.assertFalse((root / "bad").exists())
+                finally:
+                    server.shutdown()
+                    thread.join()
+
+    def test_only_one_new_proof(self):
+        with TemporaryDirectory() as tmp:
+            previous = Path.cwd()
+            try:
+                os.chdir(tmp)
+                subprocess.run(["git", "init", "-q"], check=True)
+                base = subprocess.check_output(["git", "write-tree"]).strip()
+                proof = Path("proofs/DEMO-LYAP-001/v1/example.lean")
+                proof.parent.mkdir(parents=True)
+                proof.write_bytes(b"example")
+                subprocess.run(["git", "add", "proofs"], check=True)
+                added = subprocess.check_output(["git", "write-tree"]).strip()
+                self.assertEqual(extract(base, added), ("DEMO-LYAP-001", "1", b"example"))
+                proof.write_bytes(b"replacement")
+                subprocess.run(["git", "add", "proofs"], check=True)
+                edited = subprocess.check_output(["git", "write-tree"]).strip()
+                with self.assertRaises(ValueError):
+                    extract(added, edited)
+                Path("lakefile.toml").touch()
+                subprocess.run(["git", "add", "lakefile.toml"], check=True)
+                mixed = subprocess.check_output(["git", "write-tree"]).strip()
+                with self.assertRaises(ValueError):
+                    extract(base, mixed)
+            finally:
+                os.chdir(previous)
+
+
+if __name__ == "__main__":
+    unittest.main()

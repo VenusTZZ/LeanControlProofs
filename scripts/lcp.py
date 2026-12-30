@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LeanControlProofs v1 client. Python 3.10+, JSON output, loopback pilot."""
+"""LeanControlProofs v1 client. Python 3.10+, JSON output, static site or loopback pilot."""
 
 import argparse
 import hashlib
@@ -10,10 +10,27 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+from urllib.parse import urlsplit
 
 
 def api(path, data=None, private=False):
-    port = int(os.environ.get("LCP_PORT", "8765"))
+    site = os.environ.get("LCP_SITE")
+    if site:
+        if private or data is not None:
+            raise ValueError("static_site_read_only: contribute via GitHub PR")
+        url = urlsplit(site)
+        if url.scheme == "https" and url.hostname:
+            connection = http.client.HTTPSConnection
+        elif url.scheme == "http" and url.hostname == "127.0.0.1":
+            connection = http.client.HTTPConnection
+        else:
+            raise ValueError("use an HTTPS site or local preview")
+        conn = connection(url.hostname, url.port, timeout=30)
+        path = "/" + path + ".json"
+    else:
+        port = int(os.environ.get("LCP_PORT", "8765"))
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+        path = "/" + path
     headers = {}
     if private:
         token = Path(os.environ["LCP_TOKEN_FILE"]).read_text().strip()
@@ -24,9 +41,8 @@ def api(path, data=None, private=False):
     if data is not None:
         headers["Content-Type"] = "application/json"
         body = json.dumps(data, ensure_ascii=False).encode()
-    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
     try:
-        conn.request("GET" if body is None else "POST", "/api/v1/" + path, body, headers)
+        conn.request("GET" if body is None else "POST", "/api/v1" + path, body, headers)
         response = conn.getresponse()
         result = json.loads(response.read())
         if response.status >= 400:

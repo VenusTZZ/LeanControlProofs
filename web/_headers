@@ -1,0 +1,8 @@
+/*
+  Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+/lcp.py
+  Content-Type: text/plain; charset=utf-8
+/get-started.md
+  Content-Type: text/plain; charset=utf-8

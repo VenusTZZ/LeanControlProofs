@@ -27,6 +27,7 @@ class Pilot(unittest.TestCase):
         client = base / "lcp.py"
         env = dict(os.environ, LCP_TOKEN_FILE=str(state / "token"))
 
+        env.pop("LCP_SITE", None)
 
         def start():
             process = subprocess.Popen(server + ["serve", "--port", "0"], cwd=base,

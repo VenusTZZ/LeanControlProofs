@@ -60,7 +60,6 @@ def check(args, work, receipt):
     model_dir = work / "LeanControlProofs"
     challenge = template.removesuffix(b"  skip\n") + b"  sorry\n"
     (model_dir / "Challenge.lean").write_bytes(challenge)
-    (model_dir / "Solution.lean").write_bytes(submission)
     config = {
         "challenge_module": "LeanControlProofs.Challenge",
         "solution_module": "LeanControlProofs.Solution",
@@ -85,6 +84,16 @@ def check(args, work, receipt):
     env = os.environ.copy()
     for key in ("LEAN_PATH", "LEAN_SRC_PATH", "ELAN_TOOLCHAIN", "COMPARATOR_BWRAP"):
         env.pop(key, None)
+    if args.fetch_cache:
+        # Materialize only the trusted task dependencies before introducing PR source.
+        targets = [m for m in lean["imports"] if m.startswith("Mathlib.")]
+        cache = subprocess.run(
+            ["lake", "exe", "cache", "get", "Mathlib.Basic.Real.Basic", *targets],
+            cwd=work, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if cache.returncode:
+            return 2, "cache_error", cache.stdout[-2000:]
+    (model_dir / "Solution.lean").write_bytes(submission)
     result = subprocess.run(
         command, cwd=work, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
     )
@@ -96,7 +105,9 @@ def main():
     parser.add_argument("task_id")
     parser.add_argument("version", type=int)
     parser.add_argument("source", type=Path)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--fetch-cache", action="store_true", help="prepare Mathlib cache for sandboxed CI")
+    mode.add_argument(
         "--trusted-local", action="store_true",
         help="disable Lake's sandbox for trusted local fixtures only; executes arbitrary Lean code",
     )

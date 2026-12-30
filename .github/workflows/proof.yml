@@ -1,0 +1,29 @@
+name: Lean proof contribution
+on:
+  pull_request:
+    paths:
+      - 'proofs/**'
+
+permissions:
+  contents: read
+
+jobs:
+  comparator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Fetch merge tree without checking out contributor files
+        run: git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+      - name: Install checker dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap elan
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install jsonschema==4.26.0
+          lake --version
+      - name: Verify the added proof against the base task
+        run: '"$RUNNER_TEMP/venv/bin/python" scripts/check_proof_pr.py "$GITHUB_SHA"'
