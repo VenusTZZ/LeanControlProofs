@@ -56,6 +56,8 @@ LCP_TEST_SITE=https://leancontrolproofs.tzz1601677496.workers.dev python scripts
 
 ## PR 与复核
 
-遵循[贡献说明](../CONTRIBUTING.md)。[工作流](../.github/workflows/proof.yml)只处理涉及 `proofs/` 的 PR。读取目标分支上的任务和工具，从 Git 的合并树提取唯一新增的普通证明文件，拒绝夹带改动。先获取锁定依赖的缓存，再写入待验证源码。执行 Lake 沙箱版比较器，禁止使用本地免沙箱选项。
+[工作流](../.github/workflows/proof.yml)对所有目标为 `master` 的 PR 检查 Git 差异、运行静态客户端测试并构建研究台。涉及 `proofs/` 的改动还必须通过 `comparator`。它读取目标分支上的任务和工具，从 Git 合并树提取唯一新增的普通证明文件，拒绝夹带改动。先获取锁定依赖的缓存，再写入待验证源码。执行 Lake 沙箱版比较器，禁止使用本地免沙箱选项。
 
-首次启用时需要先合入基础工作流，再通过独立的样例 PR 测试托管 Runner 的网络、磁盘和 bubblewrap 权限。未完成该测试前只用于开发。维护者需要检查工作流本身是否被 PR 修改，并核对验收结果和题意。页面列出的已合并文件只表示 Git 收录状态，不自动认定为已同行复核或正式成绩。
+在 GitHub 上首次确认 `Required Checks` 成功后，编辑 `master` 的规则集，开启 Require status checks to pass，选择来源为 GitHub Actions 的 `Required Checks`，并要求合并前分支保持最新。普通 PR 会跳过 `comparator`，不要单独把它设为必需检查。证明 PR 的验收失败、取消或跳过时，汇总检查应失败。
+
+维护者仍需审阅工作流、验收脚本和权威题面变更，避免同名检查替换实际验证逻辑。页面列出的合并文件只表示 Git 收录状态，不自动认定为已同行复核或正式成绩。证明提交要求见[贡献说明](../CONTRIBUTING.md)。

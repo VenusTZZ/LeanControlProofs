@@ -1,14 +1,55 @@
-name: Lean proof contribution
+name: Pull request checks
 on:
   pull_request:
-    paths:
-      - 'proofs/**'
+    branches: [master]
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      proof: ${{ steps.detect.outputs.proof }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Fetch merge tree without checking out contributor files
+        run: git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+      - name: Check changes and detect proof paths
+        id: detect
+        run: |
+          git diff --check HEAD "$GITHUB_SHA"
+          # Inspect both sides of renames. A Git error must fail the job.
+          if git diff --quiet --no-renames HEAD "$GITHUB_SHA" -- proofs; then
+            echo "proof=false" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if [ "$status" -ne 1 ]; then exit "$status"; fi
+            echo "proof=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - name: Test the static client and build the research desk
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install jsonschema==4.26.0
+          python scripts/test_static.py -v
+          python scripts/build_site.py "$RUNNER_TEMP/site"
+
   comparator:
+    needs: changes
+    if: needs.changes.outputs.proof == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -43,3 +84,25 @@ jobs:
           fi
       - name: Verify the added proof against the base task
         run: '"$RUNNER_TEMP/venv/bin/python" scripts/check_proof_pr.py "$GITHUB_SHA"'
+
+  required:
+    name: Required Checks
+    if: always()
+    needs: [changes, site, comparator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every applicable check to succeed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SITE: ${{ needs.site.result }}
+          PROOF: ${{ needs.changes.outputs.proof }}
+          COMPARATOR: ${{ needs.comparator.result }}
+        run: |
+          echo "changes=$CHANGES site=$SITE proof=$PROOF comparator=$COMPARATOR"
+          test "$CHANGES" = success
+          test "$SITE" = success
+          case "$PROOF:$COMPARATOR" in
+            true:success|false:skipped) exit 0 ;;
+            *) exit 1 ;;
+          esac
