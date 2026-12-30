@@ -52,6 +52,21 @@ class StaticPilot(unittest.TestCase):
                     server.shutdown()
                     thread.join()
 
+    @unittest.skipUnless(os.environ.get("LCP_TEST_SITE"), "set LCP_TEST_SITE to test a deployed site")
+    def test_public_checkout(self):
+        # Loopback tests cannot detect HTTPS proxy or edge request filtering failures.
+        env = dict(os.environ, LCP_SITE=os.environ["LCP_TEST_SITE"])
+        client = Path(__file__).resolve().with_name("lcp.py")
+        with TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                [sys.executable, "-I", str(client), "task", "checkout", "DEMO-LYAP-001", "--version", "1"],
+                cwd=tmp, env=env, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            downloaded = Path(tmp) / "DEMO-LYAP-001/inputs.sha256"
+            expected = RESEARCH / "tasks/DEMO-LYAP-001/v1/inputs.sha256"
+            self.assertEqual(downloaded.read_bytes(), expected.read_bytes())
+
     def test_only_one_new_proof(self):
         with TemporaryDirectory() as tmp:
             previous = Path.cwd()

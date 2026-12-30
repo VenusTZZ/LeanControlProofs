@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 
 def api(path, data=None, private=False):
@@ -20,17 +21,17 @@ def api(path, data=None, private=False):
             raise ValueError("static_site_read_only: contribute via GitHub PR")
         url = urlsplit(site)
         if url.scheme == "https" and url.hostname:
-            connection = http.client.HTTPSConnection
-        elif url.scheme == "http" and url.hostname == "127.0.0.1":
-            connection = http.client.HTTPConnection
-        else:
+            # Public downloads should honor HTTPS_PROXY and NO_PROXY like curl.
+            request = Request(f"https://{url.netloc}/api/v1/{path}.json",
+                              headers={"User-Agent": "LeanControlProofs/1.0"})
+            with urlopen(request, timeout=30) as response:
+                return json.load(response)
+        if url.scheme != "http" or url.hostname != "127.0.0.1":
             raise ValueError("use an HTTPS site or local preview")
-        conn = connection(url.hostname, url.port, timeout=30)
-        path = "/" + path + ".json"
+        port = url.port or 80
+        path += ".json"
     else:
         port = int(os.environ.get("LCP_PORT", "8765"))
-        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
-        path = "/" + path
     headers = {}
     if private:
         token = Path(os.environ["LCP_TOKEN_FILE"]).read_text().strip()
@@ -41,8 +42,9 @@ def api(path, data=None, private=False):
     if data is not None:
         headers["Content-Type"] = "application/json"
         body = json.dumps(data, ensure_ascii=False).encode()
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
     try:
-        conn.request("GET" if body is None else "POST", "/api/v1" + path, body, headers)
+        conn.request("GET" if body is None else "POST", "/api/v1/" + path, body, headers)
         response = conn.getresponse()
         result = json.loads(response.read())
         if response.status >= 400:

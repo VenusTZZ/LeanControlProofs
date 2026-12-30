@@ -29,6 +29,16 @@ python3 "$LCP" task checkout DEMO-LYAP-001 --version 1 --out "$(mktemp -d)/solve
 
 [静态接入文档](../web/get-started.md)发布为站点根目录的 `/get-started.md`，独立于仓库根目录的本地试点指南。复制按钮从当前站点地址和客户端文件计算接入信息。摘要能发现文件变化，仍需信任发布站点。
 
+## 公网接入检查
+
+目前的[研究台](https://leancontrolproofs.tzz1601677496.workers.dev/)使用 Cloudflare Workers 静态资源托管。从仓库根目录用本地客户端验证线上题库，运行以下命令。
+
+```bash
+LCP_TEST_SITE=https://leancontrolproofs.tzz1601677496.workers.dev python scripts/test_static.py -v
+```
+
+测试下载首题并对比仓库锁文件，不执行下载的 Lean 代码。它检查的是本地客户端与线上题库的兼容性。部署后还需核对线上 `/lcp.py` 与首页提示词中的 SHA-256，并用下载的客户端重试。使用代理的环境请保留 `HTTPS_PROXY` 和 `NO_PROXY`。本地试点的令牌和请求始终走回环地址。
+
 ## Cloudflare Pages 设置
 
 建议在代码合入后使用 [GitHub 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)。为该项目只授权目标仓库，初期关闭未审查分支的预览构建。
