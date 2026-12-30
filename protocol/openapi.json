@@ -1,0 +1,99 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "LeanControlProofs loopback pilot", "version": "1.0.0"},
+  "paths": {
+    "/api/v1/tasks": {
+      "get": {
+        "operationId": "listTasks",
+        "responses": {"200": {"description": "Public task cards and input digests", "content": {
+          "application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Entry"}}}
+        }}}
+      }
+    },
+    "/api/v1/tasks/{task}/versions/{version}/bundle": {
+      "get": {
+        "operationId": "getBundle",
+        "parameters": [
+          {"in": "path", "name": "task", "required": true, "schema": {"type": "string"}},
+          {"in": "path", "name": "version", "required": true, "schema": {"type": "integer", "minimum": 1}}
+        ],
+        "responses": {
+          "200": {"description": "UTF-8 workspace files including inputs.sha256", "content": {
+            "application/json": {"schema": {"allOf": [
+              {"$ref": "#/components/schemas/Entry"},
+              {"type": "object", "required": ["files"], "properties": {
+                "files": {"type": "object", "additionalProperties": {"type": "string"}}
+              }}
+            ]}}
+          }},
+          "404": {"description": "Unknown task version"}
+        }
+      }
+    },
+    "/api/v1/submissions": {
+      "post": {
+        "operationId": "submitProof",
+        "security": [{"pilotToken": []}],
+        "requestBody": {"required": true, "content": {
+          "application/json": {"schema": {
+            "type": "object", "required": ["task", "version", "inputs_sha256", "source"],
+            "properties": {
+              "task": {"type": "string"}, "version": {"type": "integer"},
+              "inputs_sha256": {"$ref": "#/components/schemas/Digest"},
+              "source": {"type": "string", "description": "Solution.lean as UTF-8 text"}
+            }
+          }}
+        }},
+        "responses": {
+          "202": {"$ref": "#/components/responses/Job"},
+          "200": {"$ref": "#/components/responses/Job"},
+          "400": {"description": "Malformed submission"},
+          "401": {"description": "Invalid or missing token"},
+          "409": {"description": "Unknown or stale task inputs"},
+          "413": {"description": "Body outside 1 to 1048576 bytes"}
+        }
+      }
+    },
+    "/api/v1/submissions/{id}": {
+      "get": {
+        "operationId": "getSubmission",
+        "security": [{"pilotToken": []}],
+        "parameters": [{"in": "path", "name": "id", "required": true, "schema": {"$ref": "#/components/schemas/Digest"}}],
+        "responses": {
+          "200": {"$ref": "#/components/responses/Job"},
+          "401": {"description": "Invalid or missing token"},
+          "404": {"description": "Unknown submission"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"pilotToken": {"type": "http", "scheme": "bearer"}},
+    "schemas": {
+      "Digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+      "Entry": {
+        "type": "object", "required": ["task", "inputs_sha256"],
+        "properties": {
+          "task": {"type": "object", "description": "Task card conforming to research/task.schema.json"},
+          "inputs_sha256": {"$ref": "#/components/schemas/Digest"}
+        }
+      },
+      "Job": {
+        "type": "object",
+        "required": ["submission_id", "task", "version", "inputs_sha256", "submission_sha256", "status"],
+        "properties": {
+          "submission_id": {"$ref": "#/components/schemas/Digest"},
+          "task": {"type": "string"}, "version": {"type": "integer"},
+          "inputs_sha256": {"$ref": "#/components/schemas/Digest"},
+          "submission_sha256": {"$ref": "#/components/schemas/Digest"},
+          "status": {"enum": ["queued", "accepted", "rejected", "environment_error"]},
+          "receipt": {"type": "object", "required": ["mode", "reason", "diagnostic"]}
+        }
+      }
+    },
+    "responses": {
+      "Job": {"description": "Current submission state, including the checker receipt when available",
+              "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Job"}}}}
+    }
+  }
+}

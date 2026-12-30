@@ -6,7 +6,7 @@
 
 **用一个公开问题跑通 AI 原生协作流程。** 首题沿用已有二维案例，作为开发和回归样例。先让研究者和 Agent 能从同一题面取得一致的验收结果，再扩充题库。ControlBench-Lean 是后续评测成果之一。
 
-**当前进展**　步骤 1 的 [ControlLib 集成案例](LeanControlProofs/ControlLibFeedback.lean)已通过构建、逐模块重放和从空环境进行的整包重放（`--fresh`）。[复用清单](docs/ControlLib.md)记录了两种范数的区别、验证范围和未决问题。步骤 2 已实现[首题导出与回归检查](research/README.md)，题目仍待独立复核。步骤 3 已接入 [Lake 比较器](research/Comparator.md)，仅用于可信本地回归。本机无法挂载沙箱内的 `/proc`。步骤 4 的 Agent 接口先在可信本地环境演练。
+**当前进展**　步骤 1 的 [ControlLib 集成案例](LeanControlProofs/ControlLibFeedback.lean)已通过构建、逐模块重放和从空环境进行的整包重放（`--fresh`）。[复用清单](docs/ControlLib.md)记录了两种范数的区别、验证范围和未决问题。步骤 2 已实现[首题导出与回归检查](research/README.md)，题目仍待独立复核。步骤 3 已接入 [Lake 比较器](research/Comparator.md)，仅用于可信本地回归。本机无法挂载沙箱内的 `/proc`。步骤 4 的[本地试点](protocol/README.md)已接通客户端、任务服务与独立验证进程。仅使用可信样例，同机分目录演练。跨机器验证与公网接入仍待完成。
 
 ## 开发顺序
 

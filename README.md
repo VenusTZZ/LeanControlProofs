@@ -6,6 +6,12 @@ LeanControlProofs 的目标是建设一个面向控制理论的 AI 原生（AI-n
 
 **当前阶段为首例验证。** [二维状态反馈案例](LeanControlProofs/StateFeedback.lean)和 [ControlLib v1.0 集成证明](LeanControlProofs/ControlLibFeedback.lean)已在 ARM64 上编译通过，尚待独立同行复核。[首题 DEMO-LYAP-001 v1](research/README.md) 已可导出为独立的 Lean 开发工作区。[本地验收器](research/Comparator.md)已接入 Lean 4.36 的 `lake comparator`，仅用于可信开发样例。十题评测仍在规划中，详见[工作计划](WORK_PLAN.md)。
 
+## 让自己的 Agent 参与
+
+用户在自己的环境里使用已有的 Agent、模型额度和 Lean 工具链。平台提供版本化问题，接收授权提交的证明并独立验收。模型凭据留在用户端。
+
+**本地试点**的[接入指南](get-started.md)和[测试服务](protocol/README.md)已支持从题号获取工作区、读取 Lean 诊断、提交证明和查询持久化回执。当前服务仅监听回环地址，验证进程由操作员启动。先用 `python scripts/test_lcp.py -v` 重放可信样例，依赖准备见[首题说明](research/README.md)。
+
 ## 本地复现
 
 安装 elan 并确保 `lake` 在 PATH 中。在仓库根目录运行以下命令。首次使用需要下载工具链和依赖，版本由 `lean-toolchain` 和 `lake-manifest.json` 固定。
