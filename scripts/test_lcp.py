@@ -78,11 +78,26 @@ class Pilot(unittest.TestCase):
         (out / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
         first = cli("check", code=1, cwd=out)
         self.assertIn("Tactic.unsolvedGoals", [m["kind"] for m in first["diagnostics"]])
+        package = base / "contribution"
+        prepare = ["pr", "prepare", "example", "--out", str(package), "--idea", "Energy bound",
+                   "--prior-work", "Repository fixture", "--libraries", "Mathlib v4.36.0", "--ai", "None"]
+        self.assertEqual(cli(*prepare, code=1, cwd=out)["status"], "failed")
+        self.assertFalse(package.exists())
         trusted = base / "reviewed.lean"
         trusted.write_text(template.removesuffix("  skip\n") + (TASK / "reference.lean.in").read_text())
         solution.write_bytes(trusted.read_bytes())
         cli("task", "checkout", task, code=2)
         self.assertEqual(cli("check", cwd=out)["status"], "passed")
+
+        prepared = cli(*prepare, cwd=out)
+        self.assertEqual(prepared["status"], "prepared")
+        self.assertEqual(prepared["proof"], f"proofs/{task}/v1/example.lean")
+        self.assertEqual((package / prepared["proof"]).read_bytes(), trusted.read_bytes())
+        draft = (package / prepared["draft"]).read_text()
+        for item in ("Energy bound", "Repository fixture", "Mathlib v4.36.0", "None",
+                     entry["inputs_sha256"], hashlib.sha256(trusted.read_bytes()).hexdigest()):
+            self.assertIn(item, draft)
+        self.assertEqual(cli(*prepare, cwd=out, code=2)["diagnostic"], "output_exists")
 
         token = env["LCP_TOKEN_FILE"]
         invalid = base / "invalid"

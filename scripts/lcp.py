@@ -58,13 +58,12 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def checkout(entry, out):
-    card = entry["task"]
+def task_files(card, inputs):
     bundle = api(f"tasks/{card['id']}/versions/{card['version']}/bundle")
     files = {k: v.encode() for k, v in bundle["files"].items()}
     lock = files.pop("inputs.sha256")
     expected = "".join(f"{digest(data)}  {name}\n" for name, data in sorted(files.items()))
-    if (digest(lock) != entry["inputs_sha256"] or lock != expected.encode()
+    if (digest(lock) != inputs or lock != expected.encode()
             or json.loads(files["task.json"]) != card):
         raise ValueError("bundle_mismatch")
     for name in files:
@@ -72,6 +71,12 @@ def checkout(entry, out):
             continue
         if not re.fullmatch(r"LeanControlProofs/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.lean", name):
             raise ValueError("invalid_bundle_path")
+    return files, lock
+
+
+def checkout(entry, out):
+    card = entry["task"]
+    files, lock = task_files(card, entry["inputs_sha256"])
     out.mkdir(parents=True, exist_ok=False)
     for name, data in files.items():
         path = out / name
@@ -114,6 +119,63 @@ def check(card, fetch_cache):
     return {"status": "failed" if result.returncode else "passed", "diagnostics": messages}
 
 
+def prepare_pr(args, card, inputs, source):
+    task, version = card["id"], card["version"]
+    if not re.fullmatch(r"[A-Z0-9-]+", task) or not isinstance(version, int) or version < 1:
+        raise ValueError("invalid_task")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", args.name):
+        raise ValueError("invalid_proof_name")
+    if len(source) > 1048576:
+        raise ValueError("proof_too_large")
+    if not all(value.strip() for value in (args.idea, args.prior_work, args.libraries, args.ai)):
+        raise ValueError("incomplete_disclosure")
+    if args.out.exists() or args.out.is_symlink():
+        raise ValueError("output_exists")
+
+    # Recheck against the published template before running the local toolchain.
+    files, _ = task_files(card, inputs)
+    header = files["Solution.lean"].removesuffix(b"  skip\n")
+    if not source.startswith(header):
+        raise ValueError("header_mismatch")
+    result = check(card, False)
+    if result["status"] != "passed":
+        return result
+    if Path("Solution.lean").read_bytes() != source:
+        raise ValueError("solution_changed")
+
+    proof = Path("proofs") / task / f"v{version}" / f"{args.name}.lean"
+    title = f"proof: {task} v{version} ({args.name})"
+    checksum = digest(source)
+    toolchain = files["lean-toolchain"].decode().strip()
+    draft = f"""## Contribution
+
+{task} v{version} — {args.idea}
+
+## Sources and reuse
+
+- Task source: {card['source']}
+- Prior work: {args.prior_work}
+- Open-source libraries and tools: {args.libraries}
+
+## Verification and AI assistance
+
+- Local check passed with {toolchain}. CI and independent review are pending.
+- Reproduce with `python3 "$LCP" task checkout {task} --version {version} --out solver`,
+  copy `{proof.as_posix()}` to `solver/Solution.lean`, then run
+  `cd solver && python3 "$LCP" check --fetch-cache`.
+- Inputs SHA-256: `{inputs}`
+- Proof SHA-256: `{checksum}`
+- AI assistance: {args.ai}
+"""
+    args.out.mkdir(parents=True, exist_ok=False)
+    target = args.out / proof
+    target.parent.mkdir(parents=True)
+    target.write_bytes(source)
+    (args.out / "PR.md").write_text(draft, encoding="utf-8")
+    return {"status": "prepared", "title": title, "directory": str(args.out.resolve()),
+            "proof": proof.as_posix(), "draft": "PR.md", "submission_sha256": checksum}
+
+
 def run(args):
     if args.command == "doctor":
         tools = {tool: shutil.which(tool) for tool in ("lake", "lean")}
@@ -139,6 +201,8 @@ def run(args):
     if solution.is_symlink() or not solution.is_file():
         raise ValueError("expected_regular_solution_file")
     source = solution.read_bytes()
+    if args.command == "pr":
+        return prepare_pr(args, card, inputs, source)
     result = api("submissions", {"task": card["id"], "version": card["version"],
                                  "inputs_sha256": inputs, "source": source.decode()}, private=True)
     if result["submission_sha256"] != digest(source) or result["inputs_sha256"] != inputs:
@@ -159,6 +223,14 @@ def main():
         if action == "checkout":
             item.add_argument("--out", type=Path)
     commands.add_parser("check").add_argument("--fetch-cache", action="store_true")
+    prepare = commands.add_parser("pr", help="prepare a local proof and PR draft without publishing")
+    prepare.add_argument("action", choices=["prepare"])
+    prepare.add_argument("name", help="unused proof filename without .lean")
+    prepare.add_argument("--out", type=Path, required=True, help="new directory outside the repository")
+    prepare.add_argument("--idea", required=True, help="proof idea and new contribution")
+    prepare.add_argument("--prior-work", required=True, help="sources and reuse, or None")
+    prepare.add_argument("--libraries", required=True, help="versions, upstream links and actual uses")
+    prepare.add_argument("--ai", required=True, help="AI assistance, or None")
     commands.add_parser("submit")
     query = commands.add_parser("submission")
     query.add_argument("action", choices=["show"])

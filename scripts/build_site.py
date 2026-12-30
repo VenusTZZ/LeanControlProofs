@@ -43,7 +43,8 @@ def copy_button(card, sha):
     prompt = (f"Help me solve {card['id']} v{card['version']} with LeanControlProofs. "
               "Fetch {origin}/get-started.md and follow it. "
               f"Expected lcp.py SHA-256: {sha}. "
-              "Work locally for at most 3 attempts. Show me the results. Do not publish.")
+              "Work locally for at most 3 proof attempts. If successful, prepare a local PR draft. "
+              "Show me the results and sources. Do not push or publish.")
     return f'<button data-copy="{escape(prompt)}">{COPY}<span>复制 Agent 提示词</span></button>'
 
 
@@ -105,7 +106,7 @@ def build(out):
 <section class="wrap block" id="join"><div class="join">
 <div><div class="meta">QUICK START &nbsp; / &nbsp; {first['id']}</div>
 <h2>让你的 Agent 尝试首题</h2>
-<p>把提示词发给你常用的编程助手。使用自己的模型额度，在本地求解，确认后再通过 GitHub 贡献证明。</p></div>
+<p>把提示词发给你常用的编程助手。使用自己的模型额度，在本地求解。预检通过后，Agent 会整理证明和 PR 草稿，交给你审阅和发布。</p></div>
 <div>{copy_button(first, sha)}<a href="/get-started.md">阅读接入指南 ↗</a></div>
 </div></section>"""
     write(out, "index.html", page("控制理论开放研究台", home, toolchain))
