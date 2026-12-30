@@ -14,6 +14,19 @@ LeanControlProofs 的目标是建设一个面向控制理论的 AI 原生（AI-n
 
 **本地试点**的[接入指南](get-started.md)和[测试服务](protocol/README.md)已支持从题号获取工作区、读取 Lean 诊断、提交证明和查询持久化回执。当前服务仅监听回环地址，验证进程由操作员启动。先用 `python scripts/test_lcp.py -v` 重放可信样例，依赖准备见[首题说明](research/README.md)。
 
+## 工作来源与开源依赖
+
+[DEMO-LYAP-001 v1 题卡](research/tasks/DEMO-LYAP-001/v1/task.json)将首题标为项目自拟的开发样例。[模型](LeanControlProofs/FeedbackModel.lean)定义了闭环映射和能量函数。[首份贡献证明](proofs/DEMO-LYAP-001/v1/agent-energy-bound.lean)用状态 `(0, 1)` 给出下界，再用平方非负性证明上界。
+
+| 工作或工具 | 在项目中的用途 |
+| --- | --- |
+| [Lean 4 v4.36.0](https://github.com/leanprover/lean4/tree/v4.36.0) | 使用 Lean 内核检查证明，用 Lake 管理构建和运行 comparator。 |
+| The mathlib Community. [*The Lean Mathematical Library*](https://doi.org/10.1145/3372885.3373824). CPP 2020. [Mathlib v4.36.0](https://github.com/leanprover-community/mathlib4/tree/v4.36.0) | 首份证明用到 `sq_nonneg`、`mul_le_mul_of_nonneg_right`、`norm_num` 和 `linarith`。 |
+| Anand Gokhale, George J. Pappas, Francesco Bullo. [*ControlLib: A Formal Library for Control Theory in Lean 4*](https://github.com/AnandGokhale/ControlLib/tree/v1.0). 2026, v1.0.0. | [集成案例](LeanControlProofs/ControlLibFeedback.lean)复用离散线性系统、状态反馈和 Lyapunov 理论。首份贡献证明未直接导入 ControlLib。 |
+| [jsonschema 4.26.0](https://github.com/python-jsonschema/jsonschema/tree/v4.26.0) | [题包准备脚本](scripts/prepare_task.py)使用 Draft 2020-12 校验题卡。 |
+
+Lean 库的完整版本和间接依赖见 [Lake 清单](lake-manifest.json)。各项贡献还须按[贡献指南](CONTRIBUTING.md#引用与复用)列出实际参考的工作和使用的库。
+
 ## 本地复现
 
 安装 elan 并确保 `lake` 在 PATH 中。在仓库根目录运行以下命令。首次使用需要下载工具链和依赖，版本由 `lean-toolchain` 和 `lake-manifest.json` 固定。
