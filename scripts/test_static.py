@@ -10,6 +10,9 @@ import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
+from unittest.mock import patch
+
+import leaderboard
 
 from build_site import build
 from check_proof_pr import extract
@@ -17,6 +20,45 @@ from prepare_task import RESEARCH
 
 
 class StaticPilot(unittest.TestCase):
+    def test_merged_proof_board(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            build(out)
+            boards = json.loads((out / "api/v1/leaderboards.json").read_text())
+            for board in boards:
+                key = f"{board['task']}/v{board['version']}"
+                page = (out / "problems" / key / "index.html").read_text()
+                self.assertIn('id="leaderboard"', page)
+                for entry in board["merged"]:
+                    self.assertTrue(entry["path"].startswith(f"proofs/{key}/"))
+                    self.assertIn(f"/pull/{entry['number']}", page)
+            demo = next(b for b in boards if b["task"] == "DEMO-LYAP-001" and b["version"] == 1)
+            self.assertEqual(demo["merged"][0]["number"], 1)
+            self.assertTrue((out / "review/index.html").is_file())
+
+    def test_proof_ranking_excludes_unmerged_or_unrelated_changes(self):
+        with TemporaryDirectory() as tmp, patch.object(leaderboard, "ROOT", Path(tmp)):
+            folder = Path(tmp) / "proofs/TEST-001/v1"
+            folder.mkdir(parents=True)
+            for name in ("one", "two", "unresolved"):
+                (folder / f"{name}.lean").touch()
+
+            def pr(number, date):
+                return dict(number=number, merged_at=date, title="Solution",
+                            base={"ref": "master"}, user={"login": "example"})
+
+            with patch.object(leaderboard, "github", side_effect=[
+                [{"sha": "abc"}], [pr(7, None), pr(8, "2026-03-01"), pr(9, "2026-04-01")],
+                [{"filename": "research/README.md", "status": "modified"}],
+                [{"filename": "proofs/TEST-001/v1/one.lean", "status": "added"}],
+                [{"sha": "def"}], [pr(10, "2026-01-01")],
+                [{"filename": "proofs/TEST-001/v1/two.lean", "status": "added"}],
+                TimeoutError("offline"),
+            ]):
+                merged, pending = leaderboard.leaderboard("TEST-001", 1, {})
+            self.assertEqual([p["number"] for p in merged], [10, 9])
+            self.assertEqual(pending, ["proofs/TEST-001/v1/unresolved.lean"])
+
     def test_download_and_read_only_client(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
