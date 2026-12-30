@@ -1,8 +1,31 @@
 # LeanControlProofs
 
-LeanControlProofs 是一个面向控制理论的开放式数学证明协作项目。我们希望由控制理论研究者提出问题，借助 AI 编写证明，用 Lean 4 检查证明的正确性，逐步积累可复用的定义、定理和证明。
+LeanControlProofs 的目标是建设一个面向控制理论的 AI 原生（AI-native）开放科研协作平台。研究者提出问题并复核题意，AI Agent 自主查找任务、检索引理、尝试证明或构造反例，独立的验证服务用 Lean 4 核对提交与原命题。
 
-**当前阶段为项目规划。** 仓库尚未包含 Lean 代码、题库或自动评测工具。
+**优先复用已有库。** 数学基础优先选用 Mathlib 和经过兼容性验证的领域库。项目重点建设人和 Agent 共用的研究任务、可自动验收的证明提交和可追溯的科研成果。
+
+**当前阶段为首例验证。** [二维状态反馈案例](LeanControlProofs/StateFeedback.lean)和 [ControlLib v1.0 集成证明](LeanControlProofs/ControlLibFeedback.lean)已在 ARM64 上编译通过，尚待独立同行复核。十题评测和自动验收仍在规划中，详见[工作计划](WORK_PLAN.md)。
+
+## 本地复现
+
+安装 elan 并确保 `lake` 在 PATH 中。在仓库根目录运行以下命令。首次使用需要下载工具链和依赖，版本由 `lean-toolchain` 和 `lake-manifest.json` 固定。
+
+```bash
+lake env lean --version
+lake resolve-deps
+lake exe cache get \
+  Mathlib.Analysis.SpecialFunctions.Pow.Real Mathlib.Analysis.SpecificLimits.Normed \
+  Mathlib.Topology.MetricSpace.ProperSpace Mathlib.Analysis.Normed.Group.Uniform \
+  Mathlib.LinearAlgebra.Matrix.Notation Mathlib.Tactic.FinCases \
+  Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum \
+  Mathlib.Tactic.Positivity Mathlib.Tactic.Ring
+lake build --wfail
+lake env lean checks/Axioms.lean
+lake env leanchecker -v LeanControlProofs.StateFeedback
+lake env leanchecker -v LeanControlProofs.ControlLibFeedback
+```
+
+最后三条命令列出关键定理的公理依赖，再逐个重放两个证明模块。需要从空环境重放整个项目及其依赖时，运行 `lake env leanchecker -v --fresh LeanControlProofs`。详见 [ControlLib 复用清单与验证记录](docs/ControlLib.md)。
 
 ## 第一个问题：状态反馈如何让系统稳定？
 
@@ -12,9 +35,9 @@ $$
 x_{k+1} = A x_k + B u_k.
 $$
 
-首个案例计划选取一个开环不稳定的系统，给出状态反馈律 $u_k = Kx_k$，证明闭环系统 $x_{k+1} = (A + BK)x_k$ 指数稳定。
+首个案例选取一个开环不稳定的系统，给出状态反馈律 $u_k = Kx_k$，证明闭环系统 $x_{k+1} = (A + BK)x_k$ 指数稳定。
 
-证明将从二次型 Lyapunov 函数 $V(x) = x^\top P x$ 入手。先证明 $P$ 对称正定，再找出一个满足 $0 < q < 1$ 的常数，使所有状态都满足
+证明从二次型 Lyapunov 函数 $V(x) = x^\top P x$ 入手。先证明 $P$ 对称正定，再找出一个满足 $0 < q < 1$ 的常数，使所有状态都满足
 
 $$
 V((A+BK)x) \le q V(x).
@@ -22,7 +45,7 @@ $$
 
 由此可以得到 $V(x_k) \le q^k V(x_0)$，再利用正定二次型与状态范数平方的上下界，推导状态的指数衰减估计。
 
-我们还计划提供一个不满足衰减条件的候选函数，并给出使不等式失效的具体状态。这样可以区分两种情况，即候选函数确实不满足条件，或 AI 暂时没有找到证明。
+在本例中，闭环将 $(x_1,x_2)$ 映到 $(2x_2,0)$。取 $P=\operatorname{diag}(1,16)$ 可证 $q=1/4$，得到 $\|x_k\|_2\le 4(1/2)^k\|x_0\|_2$。若改用单位阵，初态 $(0,1)$ 的能量第一步从 1 增至 4，第二步归零。这说明稳定的系统也可能让某个正定候选函数短暂增大。
 
 ## 证明与验收
 
@@ -36,8 +59,8 @@ $$
 | 阶段 | 目标 |
 | --- | --- |
 | 第 1 周 | 搭建 Lean 4 环境，调研已有数学库，完成首个稳定性案例 |
-| 第 2 周 | 整理离散时间系统的基础定义，形成 10 道可独立验收的测试题 |
-| 第 3 周 | 使用 Codex 尝试证明，记录成功率、耗时、成本和失败原因 |
+| 第 2 周 | 验证 ControlLib 复用方案，打通一题的发布、Agent 求解和独立验收 |
+| 第 3 周 | 用研究台原型和 CLI 演练同一任务，通过后再扩展至 10 道试验题 |
 | 第 4 周 | 完善自动验收与复现实验流程，整理首版题库和评测报告 |
 
 后续计划将题库扩展为 **ControlBench-Lean**，逐步覆盖能控性与能观性、状态观测器、线性二次型调节器（LQR）、Kalman 滤波和模型预测控制（MPC）。待证明与验收流程稳定后，再开放社区任务认领和提交。
