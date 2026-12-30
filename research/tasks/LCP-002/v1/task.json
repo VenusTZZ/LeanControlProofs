@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "LCP-002",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "discrete-stability",
+  "route": "scalar-dynamics",
+  "title": "负特征值下的交替发散",
+  "source": "LeanControlProofs 自拟题，基于标量负倍增递推和 Mathlib 的幂无界性",
+  "statement": "设实数轨迹满足 x(0) > 0、x(k+1) = −2x(k)。对任意阈值 M > 0，证明存在自然数 n，使 x(2n) > M 且紧接着的 x(2n+1) < −M。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Algebra.Order.Archimedean.Real.Basic",
+      "Mathlib.Tactic.Linarith",
+      "Mathlib.Tactic.NormNum",
+      "Mathlib.Tactic.Ring"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "alternating_escape",
+    "type": "∀ x : ℕ → ℝ, 0 < x 0 → (∀ k, x (k + 1) = -2 * x k) →\n      ∀ M : ℝ, 0 < M → ∃ n : ℕ, M < x (2 * n) ∧ x (2 * n + 1) < -M",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

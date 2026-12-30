@@ -1,0 +1,23 @@
+  intro k₁ k₂
+  constructor
+  · intro h hk
+    subst k₁
+    obtain ⟨x, _, uniq⟩ := h 0
+    have h₀ := uniq (0, 0) (by simp [plant])
+    have h₁ := uniq (1, 0) (by norm_num [plant])
+    have he := h₀.trans h₁.symm
+    norm_num at he
+  · intro hk d
+    have hn : 1 + k₁ ≠ 0 := by intro h; apply hk; linarith
+    let z := -d / (1 + k₁)
+    have hz : z * (1 + k₁) = -d := div_mul_cancel₀ _ hn
+    refine ⟨(z, 0), ?_, ?_⟩
+    · simp [plant]
+      linarith
+    · rintro ⟨u, v⟩ h
+      simp [plant] at h
+      obtain ⟨hu, rfl⟩ := h
+      have he : u = z := by
+        apply mul_right_cancel₀ hn
+        linarith
+      rw [he]

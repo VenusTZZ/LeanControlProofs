@@ -1,0 +1,11 @@
+  intro a ha
+  let ρ := (1 + |a|) / 2
+  have hρ : 0 < ρ := by unfold ρ; linarith [abs_nonneg a]
+  have hbound : |a| ≤ ρ := by unfold ρ; linarith
+  refine ⟨ρ, hρ, by unfold ρ; linarith, ?_⟩
+  intro x step k
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [step, abs_mul, pow_succ', mul_assoc]
+    exact mul_le_mul hbound ih (abs_nonneg _) hρ.le

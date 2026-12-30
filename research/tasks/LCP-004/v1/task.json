@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "LCP-004",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "discrete-stability",
+  "route": "state-feedback",
+  "title": "带常值偏置的闭环平衡点唯一性",
+  "source": "LeanControlProofs 自拟题，沿用 FeedbackModel.plant 并加入输入偏置",
+  "statement": "系统为 x⁺ = (2x₁ + u, 0)，输入 u = k₁x₁ + k₂x₂ + d。对任意固定实增益 k₁、k₂，证明每个实偏置 d 都恰有一个二维实平衡点，当且仅当 k₁ ≠ −1。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Tactic.Linarith",
+      "Mathlib.Tactic.NormNum"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "unique_biased_equilibrium",
+    "type": "∀ k₁ k₂ : ℝ, (∀ d : ℝ, ∃! x : State,\n      plant x (k₁ * x.1 + k₂ * x.2 + d) = x) ↔ k₁ ≠ -1",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

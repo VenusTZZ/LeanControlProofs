@@ -23,7 +23,6 @@ class StaticPilot(unittest.TestCase):
             out = root / "site"
             out.mkdir()
             build(out)
-            self.assertTrue((out / "problems/DEMO-LYAP-001/v1/index.html").is_file())
             self.assertFalse(list(out.rglob("*reference*")))
             handler = partial(SimpleHTTPRequestHandler, directory=out)
             with HTTPServer(("127.0.0.1", 0), handler) as server:
@@ -32,11 +31,28 @@ class StaticPilot(unittest.TestCase):
                 try:
                     env = dict(os.environ, LCP_SITE=f"http://127.0.0.1:{server.server_port}")
                     client = [sys.executable, "-I", str(out / "lcp.py")]
-                    subprocess.run(client + ["task", "checkout", "DEMO-LYAP-001"], env=env,
-                                   cwd=root, check=True, capture_output=True)
-                    solver = root / "DEMO-LYAP-001"
-                    lock = RESEARCH / "tasks/DEMO-LYAP-001/v1/inputs.sha256"
-                    self.assertEqual((solver / "inputs.sha256").read_bytes(), lock.read_bytes())
+                    listing = subprocess.run(client + ["task", "list"], env=env, cwd=root,
+                                             check=True, capture_output=True)
+                    cards = [entry["task"] for entry in json.loads(listing.stdout)]
+                    expected = [json.loads(p.read_text()) for p in (RESEARCH / "tasks").glob("*/v*/task.json")]
+                    self.assertCountEqual(cards, expected)
+                    area = "fully-actuated-systems"
+                    self.assertIn(f'id="{area}"', (out / "index.html").read_text())
+                    subset = subprocess.run(client + ["task", "list", "--area", area], env=env,
+                                            cwd=root, check=True, capture_output=True)
+                    self.assertCountEqual([e["task"] for e in json.loads(subset.stdout)],
+                                          [card for card in cards if card["problem"] == area])
+                    for card in cards:
+                        task, version = card["id"], str(card["version"])
+                        with self.subTest(task=task, version=version):
+                            key = Path(task) / f"v{version}"
+                            folder = f"{task}-v{version}"
+                            self.assertTrue((out / "problems" / key / "index.html").is_file())
+                            command = client + ["task", "checkout", task, "--version", version, "--out", folder]
+                            subprocess.run(command, env=env, cwd=root, check=True, capture_output=True)
+                            lock = RESEARCH / "tasks" / key / "inputs.sha256"
+                            self.assertEqual((root / folder / "inputs.sha256").read_bytes(), lock.read_bytes())
+                    solver = root / "DEMO-LYAP-001-v1"
                     result = subprocess.run(client + ["submit"], cwd=solver, env=env, capture_output=True)
                     self.assertEqual(result.returncode, 2)
                     self.assertIn("static_site_read_only", json.loads(result.stdout)["diagnostic"])

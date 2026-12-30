@@ -1,0 +1,10 @@
+  intro a b k₁ k₂
+  constructor
+  · intro h
+    have e₁ := congrArg Prod.fst (h (1, 0))
+    have e₂ := congrArg Prod.fst (h (0, 1))
+    norm_num [plant] at e₁ e₂
+    exact ⟨by linarith, e₂⟩
+  · rintro ⟨rfl, rfl⟩ x
+    simp only [plant, Prod.mk.injEq, and_true]
+    ring

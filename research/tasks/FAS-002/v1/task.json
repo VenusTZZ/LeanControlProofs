@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "FAS-002",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "fully-actuated-systems",
+  "route": "output-feedback",
+  "title": "输出依赖增益下的非线性闭环多步安全性",
+  "source": "LeanControlProofs 自拟题，受段广仁等 IFAC 2026 ThC03.3 的输出反馈方向启发，采用自拟标量模型",
+  "statement": "给定非负实数 R、ε、d、L、U 和 β > 0，满足 Lε + d ≤ R。设实函数 f 在 [−R−ε,R+ε] 上满足 Lipschitz 界 L，同一区间内 |f(y)| ≤ βU 且 b(y) ≥ β。取静态反馈 K(y) = −f(y)/b(y)。对于任意实序列 x、y、w，若 |x(0)| ≤ R，每步均有 |y(k)−x(k)| ≤ ε、|w(k)| ≤ d 和 x(k+1) = f(x(k)) + b(y(k))K(y(k)) + w(k)，证明每个自然数 k 都满足 |x(k)| ≤ R 和 |K(y(k))| ≤ U。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Tactic.Linarith"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "nonlinear_output_safety",
+    "type": "∀ (f b : ℝ → ℝ) (R ε d L U β : ℝ),\n      0 ≤ R → 0 ≤ ε → 0 ≤ d → 0 ≤ L → 0 ≤ U → 0 < β → L * ε + d ≤ R →\n      (∀ x y : ℝ, |x| ≤ R + ε → |y| ≤ R + ε → |f x - f y| ≤ L * |x - y|) →\n      (∀ y : ℝ, |y| ≤ R + ε → |f y| ≤ β * U ∧ β ≤ b y) →\n      let K := fun y => -f y / b y\n      ∀ x y w : ℕ → ℝ, |x 0| ≤ R →\n        (∀ k, |y k - x k| ≤ ε) → (∀ k, |w k| ≤ d) →\n        (∀ k, x (k + 1) = f (x k) + b (y k) * K (y k) + w k) →\n        ∀ k, |x k| ≤ R ∧ |K (y k)| ≤ U",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

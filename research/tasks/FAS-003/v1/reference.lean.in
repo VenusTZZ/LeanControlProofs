@@ -1,0 +1,20 @@
+  intro D F hD hF
+  constructor
+  · rintro ⟨alarm, quiet, detect⟩
+    by_contra! h
+    have hp : |F / 4| ≤ D := abs_le.mpr ⟨by linarith, by linarith⟩
+    have hn : |-(F / 4)| ≤ D := by rwa [abs_neg]
+    have faulty := detect (-F / 2) F (-(F / 4)) (F / 4) (abs_of_nonneg hF).ge hn hp
+    rw [show -F / 2 + F + -(F / 4) = 0 + F / 4 by linarith,
+      show -F / 2 + F / 4 = 0 + -(F / 4) by linarith] at faulty
+    exact quiet 0 _ _ hp hn faulty
+  · intro gap
+    refine ⟨fun x y => 2 * D < |x - y|, ?_, ?_⟩
+    · intro c p q hp hq
+      apply not_lt.mpr
+      rw [add_sub_add_left_eq_sub]
+      linarith [abs_sub p q]
+    · intro c f p q hf hp hq
+      have h := abs_sub (c + f + p - (c + q)) (p - q)
+      rw [show c + f + p - (c + q) - (p - q) = f by linarith] at h
+      linarith [abs_sub p q]

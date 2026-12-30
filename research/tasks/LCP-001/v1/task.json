@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "LCP-001",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "discrete-stability",
+  "route": "scalar-dynamics",
+  "title": "标量收缩系统的统一指数界",
+  "source": "LeanControlProofs 自拟题，基于标量线性递推",
+  "statement": "给定实数 a 满足 |a| < 1。证明存在只依赖于 a 的实数 0 < ρ < 1，使每条满足 x(k+1) = a x(k) 的实数轨迹在任意自然数 k 都有 |x(k)| ≤ ρ^k |x(0)|。初值任意，a 可以为零或负数。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Tactic.Linarith"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "uniform_scalar_decay",
+    "type": "∀ a : ℝ, |a| < 1 → ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧\n      ∀ x : ℕ → ℝ, (∀ k, x (k + 1) = a * x k) → ∀ k, |x k| ≤ ρ ^ k * |x 0|",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

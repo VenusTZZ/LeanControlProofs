@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "LCP-007",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "discrete-stability",
+  "route": "lyapunov",
+  "title": "非幂零三角系统的能量衰减证书",
+  "source": "LeanControlProofs 自拟题，基于特征值均为 1/2 的二阶 Jordan 块",
+  "statement": "二维实状态按 F(x,y) = (x/2 + y, y/2) 演化。选取 V(x,y) = x² + 4y²，证明任意初态 z 经任意自然数 k 步后，V(F^k(z)) ≤ (3/4)^k V(z)。F^0 为恒等映射。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Tactic.Linarith",
+      "Mathlib.Tactic.NormNum"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "triangular_energy_decay",
+    "type": "let F : State → State := fun z => (z.1 / 2 + z.2, z.2 / 2)\n    let V : State → ℝ := fun z => z.1 ^ 2 + 4 * z.2 ^ 2\n    ∀ z : State, ∀ k : ℕ, V (F^[k] z) ≤ (3 / 4 : ℝ) ^ k * V z",
+    "permitted_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

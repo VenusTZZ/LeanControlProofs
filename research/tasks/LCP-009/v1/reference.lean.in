@@ -1,0 +1,15 @@
+  intro S R hR
+  refine ⟨R, by linarith, ?_⟩
+  intro F
+  constructor
+  · dsimp [S, F]
+    nlinarith
+  · intro z k
+    have scale (w : State) : S (F (F w)) = 1 / 4 * S (F w) := by
+      dsimp [S, F]
+      ring
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Function.iterate_succ_apply' F (k + 1), Function.iterate_succ_apply' F k, scale]
+      rw [← Function.iterate_succ_apply' F k z, ih, pow_succ', mul_assoc]
