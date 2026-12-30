@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "DEMO-LYAP-001",
+  "version": 1,
+  "status": "draft",
+  "usage": "development",
+  "problem": "discrete-stability",
+  "route": "lyapunov",
+  "title": "二次型能量的最小单步上界因子",
+  "source": "LeanControlProofs 二维状态反馈案例，自拟开发样例",
+  "statement": "给定实数状态 x = (x₁, x₂)，闭环映射 F(x) = (2x₂, 0)，能量 V(x) = x₁² + 16x₂²。对任意实数 q，证明所有状态都满足 V(F(x)) ≤ q V(x) 当且仅当 q ≥ 1/4。q 不预设为正或小于 1，且只能使用题目指定的 V。",
+  "kind": "prove",
+  "lean": {
+    "imports": [
+      "LeanControlProofs.FeedbackModel",
+      "Mathlib.Tactic.Linarith",
+      "Mathlib.Tactic.NormNum",
+      "Mathlib.Tactic.Ring"
+    ],
+    "namespace": "LeanControlProofs.StateFeedback",
+    "theorem": "optimal_energy_factor",
+    "type": "∀ q : ℝ, (∀ x : State, energy (closedLoop x) ≤ q * energy x) ↔ 1 / 4 ≤ q",
+    "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
+  }
+}

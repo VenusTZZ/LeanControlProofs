@@ -1,0 +1,18 @@
+  intro q
+  have step (x : State) : closedLoop x = (2 * x.2, 0) := by
+    ext <;> simp [closedLoop, plant, feedback]
+  constructor
+  · intro h
+    specialize h (0, 1)
+    rw [step] at h
+    norm_num [energy] at h
+    linarith
+  · intro h x
+    rw [step]
+    have hV : 0 ≤ energy x := by
+      unfold energy
+      nlinarith [sq_nonneg x.1, sq_nonneg x.2]
+    apply le_trans _ (mul_le_mul_of_nonneg_right h hV)
+    unfold energy
+    dsimp
+    nlinarith [sq_nonneg x.1]

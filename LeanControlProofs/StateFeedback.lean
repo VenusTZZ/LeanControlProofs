@@ -1,26 +1,19 @@
 module
 
+public import LeanControlProofs.FeedbackModel
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
-/-! A two-state feedback example. All definitions are local to this case study. -/
+/-! Proofs for the two-state feedback example. -/
 
 @[expose] public section
 
 namespace LeanControlProofs.StateFeedback
 
-abbrev State := ℝ × ℝ
-
-def plant (x : State) (u : ℝ) : State := (2 * x.1 + u, 0)
-
-def feedback (x : State) : ℝ := -2 * x.1 + 2 * x.2
-
 def openLoop (x : State) := plant x 0
-
-def closedLoop (x : State) := plant x (feedback x)
 
 theorem closedLoop_eq (x : State) : closedLoop x = (2 * x.2, 0) := by
   ext <;> simp [closedLoop, plant, feedback]
@@ -52,9 +45,6 @@ theorem open_unstable (δ : ℝ) (hδ : 0 < δ) :
     linarith
   · rw [open_orbit, onAxis _ (by positivity)]
     exact (div_lt_iff₀ (by positivity : 0 < δ / 2)).mp hk
-
-/-- Quadratic form of the symmetric diagonal matrix diag(1, 16). -/
-def energy (x : State) : ℝ := x.1 ^ 2 + 16 * x.2 ^ 2
 
 def form (x y : State) : ℝ := x.1 * y.1 + 16 * x.2 * y.2
 
