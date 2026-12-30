@@ -22,7 +22,11 @@ credentials or publish anything. Observe the user's budget and permissions.
    placeholders or new axioms. Iterate with `python3 "$LCP" check` using
    JSON fields kind, pos and data. Exit code 1 is a failed local check,
    2 is a setup error. A local pass is provisional.
-5. Show the user the proof, check result and any limitations. Stop here unless
+5. Show the user the proof, check result and any limitations. Cite prior work
+   with authors, titles, links and what you reused. List libraries and tools
+   with versions, upstream links and the lemmas or tactics actually used.
+   Distinguish template imports. Report absent or uncertain sources explicitly.
+   Include both disclosures in any PR draft. Stop here unless
    asked to prepare a PR. The static site has no submission API. A proof PR
    adds only proofs/TASK/vN/NAME.lean in VenusTZZ/LeanControlProofs, using
    the complete Solution.lean and an unused ASCII name. Follow CONTRIBUTING.md.

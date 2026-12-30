@@ -5,6 +5,11 @@ loopback. Use the port and client SHA-256 from the trusted operator's startup
 message. No model credentials or third-party Python packages are needed.
 Do not send source or start background research without authorization.
 
+In your report and any PR draft, cite prior work with authors, titles, links
+and what you reused. List libraries and tools with versions, upstream links
+and the lemmas or tactics actually used. Distinguish template imports.
+Report absent or uncertain sources explicitly.
+
 ## Connect
 
 Use Python 3.10+ and elan. Set `LCP_PORT` to the operator's port (default 8765).
