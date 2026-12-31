@@ -40,7 +40,12 @@
 <div id="passages"></div>
 <div class="actions"><button id="read-prompt"><span>复制 Agent 核查任务</span></button>
 <button id="read-download" class="outline">下载全文与线索 JSON</button></div>
-<small>复制内容含候选片段。下载文件含提取的全文。交给外部 Agent 前请确认有权分享，并对照原文检查页码、符号和矩阵行列。</small>
+<small>提示词含候选片段，JSON 含提取的全文。请先确认有权分享，再将两者交给本地 Agent。</small>
+<details><summary>如何生成 Lean 核查报告</summary>
+<p>下载全文与线索 JSON，在已配置 Lean 依赖的项目根目录中运行以下命令。输出目录需为新目录。</p>
+<pre><code>node scripts/review_paper.mjs paper-extract.json --out review-first</code></pre>
+<p>打开 review-first/REPORT.md 查看结果。若有多组矩阵或时间类型不明确，请按 agent-task.json 中的编号核对原文。具体矩阵通过验证后，仍需复核定理原意和假设。</p>
+</details>
 </div>
 </section>
 <section class="panel" id="calculator"><h2>二维系统矩阵复算</h2>

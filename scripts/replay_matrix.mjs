@@ -1,36 +1,11 @@
 // Replay only the matrix claim in a local JSON record, never embedded code.
-import {spawnSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {isDeepStrictEqual} from 'node:util'
-import {reviewMatrix, leanCertificate} from '../web/matrix.mjs'
-
-function replay(path) {
-  const {matrixCheck: claim} = JSON.parse(readFileSync(path, 'utf8'))
-  if (!claim) throw new Error('Missing matrixCheck')
-  const result = reviewMatrix(claim)
-  for (const field of new Set([...Object.keys(result), ...Object.keys(claim)])) {
-    if (!isDeepStrictEqual(result[field], claim[field])) {
-      return {status: 'mismatch', field, expected: result[field]}
-    }
-  }
-
-  // Run in this trusted checkout, even when the user supplies a path elsewhere.
-  const lean = spawnSync('lake', ['env', 'lean', '-DwarningAsError=true', '--stdin'], {
-    cwd: new URL('../', import.meta.url), input: leanCertificate(result), encoding: 'utf8'
-  })
-  if (lean.error) throw lean.error
-  if (lean.status !== 0) throw new Error(lean.stdout + lean.stderr || 'Lean did not complete')
-  const match = lean.stdout.match(/'matrix_review' depends on axioms:\s*\[([^\]]+)\]/)
-  const axioms = match?.[1].split(',').map(a => a.trim())
-  if (!axioms || axioms.some(a => !['propext', 'Classical.choice', 'Quot.sound'].includes(a))) {
-    throw new Error('Missing or unexpected axiom report: ' + lean.stdout)
-  }
-  return {status: 'verified', matrixCheck: result, axioms}
-}
+import {replay} from './matrix_proof.mjs'
 
 try {
   if (process.argv.length !== 3) throw new Error('Usage: node scripts/replay_matrix.mjs <record.json>')
-  const receipt = replay(process.argv[2])
+  const {matrixCheck} = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+  const receipt = replay(matrixCheck)
   console.log(JSON.stringify(receipt))
   process.exitCode = receipt.status === 'verified' ? 0 : 1
 } catch (error) {
