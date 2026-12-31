@@ -1,13 +1,13 @@
 <section class="hero review"><div class="wrap grid"><div>
 <h1>控制理论<span>论文核查</span></h1>
-<p>搜索作者或论文，核对出版记录并准备复现任务。</p>
+<p><span>搜索作者或论文，</span><span>核对出版记录并准备复现任务。</span></p>
 <form id="lookup">
 <div class="tabs"><button type="button" aria-pressed="true" data-mode="title">论文</button>
 <button type="button" aria-pressed="false" data-mode="author">作者</button></div>
 <div class="actions"><label class="search">{{search}}<input type="search" required maxlength="350"
- id="query" aria-label="论文标题或 DOI" placeholder="输入论文标题或 DOI"></label><button>{{search}}检索</button></div>
+ id="query" aria-label="论文标题或 DOI" placeholder="输入论文标题或 DOI"></label><button>检索</button></div>
 <div class="example">示例　<button type="button" class="link" id="sample">Fully Actuated System Approach</button></div>
-</form></div><img src="/energy.svg" alt=""></div></section>
+</form></div><img src="/review.webp" width="1536" height="1024" alt="手持放大镜查看论文中的波形"></div></section>
 <section class="wrap block">
 <div class="toolbar"><h2>检索结果 <span id="hits"></span></h2>
 <button class="outline" id="batch" hidden disabled><span>复制所选论文核查任务</span></button></div>
@@ -31,5 +31,21 @@
 <input required aria-label="A21" value="0" maxlength="22"><input required aria-label="A22" value="0" maxlength="22">
 </div></div><button>复算</button></form>
 <p id="result" role="status">预填首题的示例矩阵。仅复算手动输入值，不自动从论文中提取矩阵。</p>
+<div id="certificate" hidden>
+<div id="invariants"></div><div id="conditions"></div>
+<div class="actions">
+<button id="lean" type="button">下载 Lean 证明文件 ↓</button>
+<button id="matrix-json" type="button" class="outline">导出矩阵记录 JSON</button>
+</div>
+<small>网页仅完成数值复算。Lean 文件用于验证输入矩阵的谱条件，需在本地运行。</small>
+<details><summary>如何用 Lean 重放</summary>
+<p>把文件放在已配置依赖的 LeanControlProofs 仓库根目录，确认矩阵和系统类型与原文一致。首次运行先构建 ControlLib 的两个模块。</p>
+<pre><code>lake build ControlLib.LinearSystems.Stability.Discrete.Schur ControlLib.LinearSystems.Stability.Continuous.Hurwitz
+lake env lean -DwarningAsError=true MatrixReview.lean</code></pre>
+<p>检查命令是否成功，以及定理依赖的公理清单。文件只验证矩阵本身，模型推导和论文结论仍需复核。</p>
+<p>收到他人的记录时，可在仓库中用 Node.js 从 JSON 重新生成并验证命题，无需执行对方提供的 Lean 文件。</p>
+<pre><code>node scripts/replay_matrix.mjs matrix-review.json</code></pre>
+<p>回执中 verified 表示命题已核验，stable 才是稳定性判断。</p>
+</details></div>
 </section>
 </section>

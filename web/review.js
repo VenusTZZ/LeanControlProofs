@@ -1,3 +1,5 @@
+import {checkMatrix, leanCertificate} from './matrix.mjs'
+
 const el = id => document.getElementById(id)
 let mode = 'title'
 let selected = null
@@ -203,15 +205,21 @@ function taskPrompt(records) {
 
 el('prompt').onclick = () => copyText(el('prompt'), taskPrompt([report()]))
 
-el('download').onclick = () => {
+function download(filename, type, content) {
   const a = node('a', '')
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(report(), null, 2)], {type: 'application/json'}))
-  a.download = 'control-review.json'
+  a.href = URL.createObjectURL(new Blob([content], {type}))
+  a.download = filename
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
+el('download').onclick = () => download('control-review.json', 'application/json', JSON.stringify(report(), null, 2))
+el('lean').onclick = () => download('MatrixReview.lean', 'text/plain', leanCertificate(calculation))
+el('matrix-json').onclick = () => download('matrix-review.json', 'application/json',
+  JSON.stringify({matrixCheck: calculation}, null, 2))
+
 function clearCalculation() {
+  el('certificate').hidden = true
   calculation = null
   el('result').textContent = '请输入论文中的矩阵后复算。只核对输入值，需自行确认模型和反馈符号。'
 }
@@ -220,27 +228,17 @@ el('matrix').onsubmit = event => {
   event.preventDefault()
   clearCalculation()
   const matrix = Array.from(el('matrix').querySelectorAll('input'), input => input.value.trim())
-  if (!matrix.every(v => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v))) {
-    el('result').textContent = '请用整数或十进制小数，例如 −0.5 请写作 -0.5。'
+  try {
+    calculation = checkMatrix(matrix, el('domain').value)
+  } catch (error) {
+    el('result').textContent = error.message
     return
   }
-  // Scale decimals to integers: strict stability boundaries must not depend on float rounding.
-  const digits = v => v.split('.')[1]?.length || 0
-  const precision = Math.max(...matrix.map(digits))
-  const scale = 10n ** BigInt(precision)
-  const [a,b,c,d] = matrix.map(v => BigInt(v.replace('.', '')) * 10n ** BigInt(precision - digits(v)))
-  const tr = a + d
-  const det = a*d - b*c
-  const domain = el('domain').value
-  const continuous = domain === 'continuous'
-  const tests = continuous ? [['tr A < 0', tr < 0], ['det A > 0', det > 0]]
-    : [['1 − tr A + det A > 0', scale*scale - tr*scale + det > 0],
-       ['1 + tr A + det A > 0', scale*scale + tr*scale + det > 0],
-       ['1 − det A > 0', scale*scale > det]]
-  const stable = tests.every(t => t[1])
-  const text = (stable ? '渐近稳定' : '不满足渐近稳定条件') + ' · ' +
-    (continuous ? 'Hurwitz' : 'Jury') + ' 判据　' +
-    tests.map(([label, pass]) => label + (pass ? ' ✓' : ' ✗')).join('，')
-  calculation = {matrix, domain, stable, tests}
-  el('result').textContent = text
+  const {stable, domain, tests, trace, determinant} = calculation
+  el('result').textContent = (stable ? '渐近稳定' : '不满足渐近稳定条件') + ' · ' +
+    (domain === 'continuous' ? 'Hurwitz' : 'Jury') + ' 判据'
+  el('invariants').textContent = 'tr A = ' + trace + '　 ·　 det A = ' + determinant
+  el('conditions').replaceChildren(...tests.map(([label, pass]) =>
+    node('span', (pass ? '✓ ' : '✗ ') + label, pass ? 'met' : 'unmet')))
+  el('certificate').hidden = false
 }

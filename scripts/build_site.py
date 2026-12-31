@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 import shutil
 
-from energy import mesh
 from leaderboard import leaderboard
 from lcp_service import ROOT, catalog, digest
 
@@ -26,9 +25,7 @@ def write(folder, path, value):
 
 AREAS = {"discrete-stability": "离散稳定性", "fully-actuated-systems": "全驱系统"}
 ICONS = {
-    "book": "M12 6Q7 2 2 5v15q5-3 10 1 5-4 10-1V5q-5-3-10 1v15",
-    "shield": "M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M8 12l3 3 5-6",
-    "pr": "M5 7v10M17 5a3 3 0 0 1 3 3v9M17 2l-3 3 3 3M5 3a2 2 0 1 0 .01 0M5 17a2 2 0 1 0 .01 0M20 17a2 2 0 1 0 .01 0",
+    "layers": "M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5",
     "search": "M17 17l5 5M11 3a8 8 0 1 0 .01 0",
     "arrow": "M3 12h18m-7-7 7 7-7 7",
 }
@@ -46,18 +43,15 @@ def page(title, body, toolchain, review=False):
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)} · LeanControlProofs</title>
+<link rel="preload" href="/heading.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/desk.css"><script defer src="/desk.js"></script>
-{'<script defer src="/review.js"></script>' if review else ''}</head>
+{'<script type="module" src="/review.js"></script>' if review else ''}</head>
 <body><header><nav class="wrap"><a class="brand" href="/">
-<svg viewBox="0 0 50 36" width="46" aria-hidden="true">
-<path fill="#78a9ff" d="M0 35l16-11h32L32 35Z"/>
-<path fill="#0739e4" d="M0 24l16-11h32L32 24Z"/>
-<path fill="#3070ff" d="M0 13L16 2h32L32 13Z"/></svg>LeanControlProofs</a>
-<div class="tabs"><a href="/" {'' if review else active}>{icon('book')}新题研究</a>
-<a href="/review/" {active if review else ''}>{icon('shield')}论文核查</a></div>
+{icon('layers')}LeanControlProofs</a>
+<div class="tabs"><a href="/" {'' if review else active}>新题研究</a>
+<a href="/review/" {active if review else ''}>论文核查</a></div>
 <a class="guide" href="/#join">参与指南</a>
-<a class="git" href="{REPO}"><svg viewBox="0 0 24 24" width="23" aria-hidden="true">
-<path fill="currentColor" d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.57.1.78-.25.78-.56v-2.2c-3.2.68-3.87-1.36-3.87-1.36-.52-1.32-1.28-1.67-1.28-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04a4.45 4.45 0 0 1 1.18 3.08c0 4.41-2.69 5.39-5.25 5.67.42.36.78 1.06.78 2.14v3.2c0 .31.21.66.79.56A11.5 11.5 0 0 0 12 .7"/></svg>GitHub ↗</a></nav></header>
+<a class="git" href="{REPO}">GitHub ↗</a></nav></header>
 <main>{body}</main><footer class="wrap"><span>LeanControlProofs · {escape(toolchain)}</span>
 <a href="/api/v1/tasks.json">题库 JSON</a>
 <a href="{REPO}/blob/master/LICENSE">Apache 2.0 ↗</a></footer></body></html>"""
@@ -93,9 +87,9 @@ def build(out):
     client = ROOT / "scripts/lcp.py"
     sha = digest(client.read_bytes())
     toolchain = (ROOT / "lean-toolchain").read_text().strip().replace("leanprover/lean4:v", "Lean ")
-    for asset in ("get-started.md", "desk.css", "desk.js", "review.js", "_headers"):
+    for asset in ("get-started.md", "desk.css", "desk.js", "review.js", "matrix.mjs", "_headers",
+                  "heading.woff2", "OFL.txt", "phase.webp", "review.webp"):
         shutil.copyfile(WEB / asset, out / asset)
-    write(out, "energy.svg", "\n".join(mesh()))
     shutil.copyfile(client, out / client.name)
     cache = json.loads((WEB / "merged-proofs.json").read_text())
     entries, groups, boards = [], {}, []
@@ -114,7 +108,7 @@ def build(out):
 <a class="task" href="{url}"><code>{task}</code><strong>{title}</strong>
 <span class="badge">{label}</span><span class="state">待复核</span></a>
 <a class="count" href="{url}#leaderboard" aria-label="{task} v{version} 合入贡献榜">
-{icon('pr')}{len(merged)}{' + ?' if pending else ''}{icon('arrow')}</a></div>""")
+{len(merged)}{' + ?' if pending else ''}{icon('arrow')}</a></div>""")
         statement = escape(card["statement"])
         lean = escape(bundle["files"]["Solution.lean"])
         body = f"""<article class="wrap"><a href="/#tasks">← 研究题库</a>
@@ -140,7 +134,7 @@ def build(out):
 <p>与 AI 协作探索控制理论，用 Lean 4 验证每一步证明。</p>
 <div class="stats"><span><b>{len(entries)}</b>研究题目</span><span><b>{len(groups)}</b>研究方向</span>
 <span><b>{total}</b>已合入证明</span></div></div>
-<img src="/energy.svg" alt="鞍面 z = x² − y² 与通往原点的示意轨迹"></div></section>
+<img src="/phase.webp" width="1536" height="1024" alt="一只手用铅笔画出向内收敛的轨迹"></div></section>
 <section id="tasks" class="wrap block"><div class="toolbar"><h2>研究题库 <span id="total" aria-live="polite">{len(entries)}</span></h2>
 <label class="search">{icon('search')}<input id="filter" type="search" aria-label="搜索题目或编号" placeholder="搜索题目或编号"></label>
 <select id="area" aria-label="研究方向"><option value="">全部方向</option>{options}</select></div>

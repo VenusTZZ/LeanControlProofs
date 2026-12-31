@@ -34,7 +34,13 @@ class StaticPilot(unittest.TestCase):
                     self.assertIn(f"/pull/{entry['number']}", page)
             demo = next(b for b in boards if b["task"] == "DEMO-LYAP-001" and b["version"] == 1)
             self.assertEqual(demo["merged"][0]["number"], 1)
-            self.assertTrue((out / "review/index.html").is_file())
+            for path, artwork in (("index.html", "phase.webp"), ("review/index.html", "review.webp")):
+                html = (out / path).read_text()
+                self.assertIn(f'src="/{artwork}"', html)
+                self.assertTrue((out / artwork).is_file())
+            for asset in ("heading.woff2", "OFL.txt"):
+                self.assertTrue((out / asset).is_file())
+            self.assertTrue((out / "matrix.mjs").is_file())
 
     def test_proof_ranking_excludes_unmerged_or_unrelated_changes(self):
         with TemporaryDirectory() as tmp, patch.object(leaderboard, "ROOT", Path(tmp)):
