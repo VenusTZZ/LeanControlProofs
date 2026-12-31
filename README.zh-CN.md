@@ -1,6 +1,8 @@
 # LeanControlProofs
 
-[English](README.md) · **简体中文** · [公开研究台](https://leancontrolproofs.tzz1601677496.workers.dev) · [贡献指南](CONTRIBUTING.md)
+**项目网站** · <https://leancontrolproofs.tzz1601677496.workers.dev/>
+
+[English](README.md) · **简体中文** · [贡献指南](CONTRIBUTING.md)
 
 LeanControlProofs 是一个用 Lean 4 形式化控制理论的开源项目。研究者提出问题，贡献者可以自己证明，也可以和 AI Agent 一起求解。GitHub Actions 会根据固定的定理声明验收证明。
 
