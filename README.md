@@ -1,6 +1,8 @@
 # LeanControlProofs
 
-**English** · [简体中文](README.zh-CN.md) · [Research desk](https://leancontrolproofs.tzz1601677496.workers.dev) · [Contributing](CONTRIBUTING.md)
+**Project website** · <https://leancontrolproofs.tzz1601677496.workers.dev/>
+
+**English** · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md)
 
 LeanControlProofs is an open project for formalizing control theory in Lean 4. Researchers pose questions, people and AI agents write proofs, and GitHub Actions checks each proof against a fixed theorem.
 
