@@ -1,0 +1,51 @@
+<section class="hero review"><div class="wrap grid"><div>
+<h1>控制理论<span>论文核查</span></h1>
+<p><span>搜索作者或论文，</span><span>核对出版记录并准备复现任务。</span></p>
+<form id="lookup">
+<div class="tabs"><button type="button" aria-pressed="true" data-mode="title">论文</button>
+<button type="button" aria-pressed="false" data-mode="author">作者</button></div>
+<div class="actions"><label class="search">{{search}}<input type="search" required maxlength="350"
+ id="query" aria-label="论文标题或 DOI" placeholder="输入论文标题或 DOI"></label><button>检索</button></div>
+<div class="example">示例　<button type="button" class="link" id="sample">Fully Actuated System Approach</button></div>
+</form></div><img src="/review.webp" width="1536" height="1024" alt="手持放大镜查看论文中的波形"></div></section>
+<section class="wrap block">
+<div class="toolbar"><h2>检索结果 <span id="hits"></span></h2>
+<button class="outline" id="batch" hidden disabled><span>复制所选论文核查任务</span></button></div>
+<p role="status" id="status">检索词将发送至 Crossref。选中论文可核对出版更新、记录证据并复制 Agent 核查任务。</p>
+<div id="matches"></div>
+<section id="report" hidden class="panel">
+<h2>论文核查单</h2><div id="citation"></div>
+<h3>出版记录</h3><div id="updates"></div>
+<p>出版记录可能不完整。更正、撤稿或复算差异均需回到原文核对，不能据此认定作者造假。</p>
+<label>原文位置与待核查结论<textarea id="claim" maxlength="2000" placeholder="例如，第 4 页定理 2，给定反馈增益下闭环渐近稳定"></textarea></label>
+<label>复现证据与待确认问题<textarea id="evidence" maxlength="4000" placeholder="记录原始参数、公式、代码链接或作者回应。下方矩阵复算结果会自动附入。"></textarea></label>
+<div class="actions"><button id="prompt"><span>复制 Agent 核查任务</span></button>
+<button class="outline" id="download">下载核查单 JSON</button><a href="#calculator">复算矩阵 ↓</a></div>
+<small>笔记只保留在当前页面，切换论文或离开前请下载保存。不会自动发布。</small></section>
+<section class="panel" id="calculator"><h2>二维系统稳定性复算</h2>
+<p>输入论文中的实数闭环矩阵 A，检查线性时不变系统的严格渐近稳定性。可独立使用。</p>
+<form id="matrix" class="actions">
+<select id="domain" aria-label="系统类型"><option value="discrete">离散　xₖ₊₁ = Axₖ</option><option value="continuous">连续　ẋ = Ax</option></select>
+<div class="equation"><i>A =</i><div class="matrix">
+<input required aria-label="A11" value="0" maxlength="22"><input required aria-label="A12" value="2" maxlength="22">
+<input required aria-label="A21" value="0" maxlength="22"><input required aria-label="A22" value="0" maxlength="22">
+</div></div><button>复算</button></form>
+<p id="result" role="status">预填首题的示例矩阵。仅复算手动输入值，不自动从论文中提取矩阵。</p>
+<div id="certificate" hidden>
+<div id="invariants"></div><div id="conditions"></div>
+<div class="actions">
+<button id="lean" type="button">下载 Lean 证明文件 ↓</button>
+<button id="matrix-json" type="button" class="outline">导出矩阵记录 JSON</button>
+</div>
+<small>网页仅完成数值复算。Lean 文件用于验证输入矩阵的谱条件，需在本地运行。</small>
+<details><summary>如何用 Lean 重放</summary>
+<p>把文件放在已配置依赖的 LeanControlProofs 仓库根目录，确认矩阵和系统类型与原文一致。首次运行先构建 ControlLib 的两个模块。</p>
+<pre><code>lake build ControlLib.LinearSystems.Stability.Discrete.Schur ControlLib.LinearSystems.Stability.Continuous.Hurwitz
+lake env lean -DwarningAsError=true MatrixReview.lean</code></pre>
+<p>检查命令是否成功，以及定理依赖的公理清单。文件只验证矩阵本身，模型推导和论文结论仍需复核。</p>
+<p>收到他人的记录时，可在仓库中用 Node.js 从 JSON 重新生成并验证命题，无需执行对方提供的 Lean 文件。</p>
+<pre><code>node scripts/replay_matrix.mjs matrix-review.json</code></pre>
+<p>回执中 verified 表示命题已核验，stable 才是稳定性判断。</p>
+</details></div>
+</section>
+</section>
