@@ -22,30 +22,74 @@
 <div class="actions"><button id="prompt"><span>复制 Agent 核查任务</span></button>
 <button class="outline" id="download">下载核查单 JSON</button><a href="#calculator">复算矩阵 ↓</a></div>
 <small>笔记只保留在当前页面，切换论文或离开前请下载保存。不会自动发布。</small></section>
-<section class="panel" id="calculator"><h2>二维系统稳定性复算</h2>
-<p>输入论文中的实数闭环矩阵 A，检查线性时不变系统的严格渐近稳定性。可独立使用。</p>
-<form id="matrix" class="actions">
-<select id="domain" aria-label="系统类型"><option value="discrete">离散　xₖ₊₁ = Axₖ</option><option value="continuous">连续　ẋ = Ax</option></select>
-<div class="equation"><i>A =</i><div class="matrix">
+<section id="reader" class="panel">
+<h2>从原文提取核查线索</h2>
+<p>选择本地 PDF、TXT 或 LaTeX 文件，也可以粘贴正文。文件只在浏览器中处理，无需先检索论文。</p>
+<div class="actions">
+<label class="pick">选择文件<input id="paper-file" type="file" accept=".pdf,.txt,.tex,application/pdf,text/plain"></label>
+<button class="link" id="paste">粘贴正文</button>
+<button class="link" id="sample-text">试用示例</button>
+<button class="link" id="remove-text" hidden>清除原文</button>
+</div>
+<form id="paste-form" hidden>
+<textarea aria-label="论文正文" id="body-text" required maxlength="2000000" placeholder="粘贴包含定理、假设或矩阵的原文，例如 A = [0, 2; 0, 0]"></textarea>
+<button>提取线索</button></form>
+<p id="read-status" role="status">支持带文字层的 PDF，最多 20 MB、200 页。扫描页需要先做文字识别。</p>
+<div id="excerpts" hidden>
+<div class="actions"><select id="category" aria-label="筛选原文线索"></select><a href="#calculator">前往矩阵复算 ↓</a><small role="status" id="applied"></small></div>
+<div id="passages"></div>
+<div class="actions"><button id="read-prompt"><span>复制 Agent 核查任务</span></button>
+<button id="read-download" class="outline">下载全文与线索 JSON</button></div>
+<small>复制内容含候选片段。下载文件含提取的全文。交给外部 Agent 前请确认有权分享，并对照原文检查页码、符号和矩阵行列。</small>
+</div>
+</section>
+<section class="panel" id="calculator"><h2>二维系统矩阵复算</h2>
+<p>请核对系统类型和反馈符号。可手动输入十进制数，或从上方的原文线索填入。</p>
+<form id="matrix">
+<div class="actions">
+<select id="kind" aria-label="核查项目">
+<option value="">谱稳定性</option><option value="positive">矩阵正定性</option>
+<option value="lyapunov">Lyapunov 不等式</option><option value="feedback">状态反馈闭环</option>
+</select>
+<select id="domain" aria-label="系统类型"><option value="discrete">离散时间</option><option value="continuous">连续时间</option></select>
+<select id="feedback" aria-label="反馈律" hidden><option value="+">u = Kx</option><option value="-">u = −Kx</option></select>
+<button id="fill" type="button" class="link">填入示例</button>
+</div>
+<p id="formula"></p>
+<small id="origin" hidden></small>
+<div class="actions" id="operands">
+<div class="equation"><i>A =</i><div class="matrix" id="A">
 <input required aria-label="A11" value="0" maxlength="22"><input required aria-label="A12" value="2" maxlength="22">
 <input required aria-label="A21" value="0" maxlength="22"><input required aria-label="A22" value="0" maxlength="22">
-</div></div><button>复算</button></form>
-<p id="result" role="status">预填首题的示例矩阵。仅复算手动输入值，不自动从论文中提取矩阵。</p>
+</div></div>
+<div class="equation" hidden><i>P =</i><div class="matrix" id="P">
+<input required aria-label="P11" maxlength="22"><input required aria-label="P12" maxlength="22">
+<input required aria-label="P21" maxlength="22"><input required aria-label="P22" maxlength="22">
+</div></div>
+<div class="equation" hidden><i>B =</i><div class="matrix" id="B">
+<input required aria-label="B11" maxlength="22"><input required aria-label="B21" maxlength="22">
+</div></div>
+<div class="equation" hidden><i>K =</i><div class="matrix" id="K">
+<input required aria-label="K11" maxlength="22"><input required aria-label="K12" maxlength="22">
+</div></div>
+<button>复算</button>
+</div></form>
+<p id="result" role="status">预填首题的示例矩阵。请用论文中的数据替换示例。</p>
 <div id="certificate" hidden>
 <div id="invariants"></div><div id="conditions"></div>
 <div class="actions">
 <button id="lean" type="button">下载 Lean 证明文件 ↓</button>
 <button id="matrix-json" type="button" class="outline">导出矩阵记录 JSON</button>
 </div>
-<small>网页仅完成数值复算。Lean 文件用于验证输入矩阵的谱条件，需在本地运行。</small>
+<small>网页仅完成数值复算。下载的证明文件需在本地运行 Lean 验证。</small>
 <details><summary>如何用 Lean 重放</summary>
-<p>把文件放在已配置依赖的 LeanControlProofs 仓库根目录，确认矩阵和系统类型与原文一致。首次运行先构建 ControlLib 的两个模块。</p>
-<pre><code>lake build ControlLib.LinearSystems.Stability.Discrete.Schur ControlLib.LinearSystems.Stability.Continuous.Hurwitz
+<p>把文件放在已配置依赖的 LeanControlProofs 仓库根目录，确认矩阵和系统类型与原文一致。首次运行先构建 ControlLib 依赖。</p>
+<pre><code>lake build ControlLib.LinearSystems.Observers
 lake env lean -DwarningAsError=true MatrixReview.lean</code></pre>
 <p>检查命令是否成功，以及定理依赖的公理清单。文件只验证矩阵本身，模型推导和论文结论仍需复核。</p>
 <p>收到他人的记录时，可在仓库中用 Node.js 从 JSON 重新生成并验证命题，无需执行对方提供的 Lean 文件。</p>
 <pre><code>node scripts/replay_matrix.mjs matrix-review.json</code></pre>
-<p>回执中 verified 表示命题已核验，stable 才是稳定性判断。</p>
+<p>回执中 verified 表示命题已核验，stable 表示谱稳定性，positive 表示正定性，valid 表示给定的 Lyapunov 条件成立。</p>
 </details></div>
 </section>
 </section>

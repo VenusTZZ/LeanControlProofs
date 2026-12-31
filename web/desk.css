@@ -131,16 +131,30 @@ pre{overflow:auto;background:#292724;color:var(--paper);padding:24px;font-size:1
 #report label{display:block;margin:16px 0;font-weight:600}
 #report small{margin-top:14px}
 textarea{display:block;resize:vertical;width:100%;height:90px;margin-top:8px;font-weight:400;padding:8px 12px}
+#reader{overflow-wrap:anywhere}
+#reader .pick{display:inline-flex;align-items:center;position:relative;overflow:hidden;background:var(--ink);color:var(--paper);padding:8px 20px;border-radius:6px}
+#reader .pick:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+#paper-file{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+#paste-form textarea{height:140px;margin:16px 0 10px}
+#passages{max-height:360px;overflow:auto;margin:12px 0 20px}
+.passage{display:flex;gap:14px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.passage div{flex:1;min-width:0;white-space:pre-wrap}
+.passage small,#origin{color:var(--accent);margin-bottom:6px}
+#excerpts>small{margin-top:12px}
 .equation{gap:15px}
 .equation i{white-space:nowrap;font:italic 26px Georgia,serif}
 .matrix{display:grid;grid-template-columns:repeat(2,minmax(0,106px));gap:7px;padding:6px 12px;border-inline:2px solid var(--ink);background:linear-gradient(var(--ink),var(--ink)) left top/10px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) left bottom/10px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) right top/10px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) right bottom/10px 2px no-repeat}
 .matrix input{height:38px;text-align:center;padding:0 4px}
-#matrix{gap:28px;padding:10px 0}
+#matrix{padding:10px 0}
+#operands{gap:20px 28px}
+#B{grid-template-columns:minmax(0,106px)}
+#formula{color:var(--ink);margin:18px 0}
+#result{font-weight:500;color:var(--ink)}
 .paper input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;margin:0 10px 0 0;vertical-align:middle;cursor:pointer}
 button:disabled{opacity:.57;cursor:not-allowed}
 #matches>button{margin-top:16px}
 #certificate{border-top:1px solid var(--line);padding-top:16px;overflow-wrap:anywhere}
-#invariants{font-family:monospace}
+#invariants{font-family:monospace;white-space:pre-line}
 #conditions{display:flex;gap:10px 24px;flex-wrap:wrap;margin:8px 0 20px}
 .met{color:#03644f}
 .unmet{color:#ad3022;font-weight:600}
@@ -200,7 +214,10 @@ button:disabled{opacity:.57;cursor:not-allowed}
  pre{padding:16px;font-size:14px}
  .paper{grid-template-columns:1fr;gap:10px;justify-items:start}
  button{padding:8px 12px}
- #matrix{gap:16px}
+ #matrix .actions,#reader .actions{gap:12px}
+ .passage{flex-wrap:wrap}
+ .passage div{flex-basis:100%}
+ #matrix select{flex:1;min-width:142px;padding:0 7px}
  .example,footer{font-size:13px}
  footer{gap:9px;flex-wrap:wrap}
  footer span{width:100%}

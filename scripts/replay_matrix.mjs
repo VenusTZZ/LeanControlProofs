@@ -2,13 +2,13 @@
 import {spawnSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {isDeepStrictEqual} from 'node:util'
-import {checkMatrix, leanCertificate} from '../web/matrix.mjs'
+import {reviewMatrix, leanCertificate} from '../web/matrix.mjs'
 
 function replay(path) {
   const {matrixCheck: claim} = JSON.parse(readFileSync(path, 'utf8'))
   if (!claim) throw new Error('Missing matrixCheck')
-  const result = checkMatrix(claim.matrix, claim.domain)
-  for (const field of ['stable', 'tests', 'trace', 'determinant']) {
+  const result = reviewMatrix(claim)
+  for (const field of new Set([...Object.keys(result), ...Object.keys(claim)])) {
     if (!isDeepStrictEqual(result[field], claim[field])) {
       return {status: 'mismatch', field, expected: result[field]}
     }

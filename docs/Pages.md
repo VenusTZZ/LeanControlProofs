@@ -33,6 +33,12 @@ python3 "$LCP" task checkout DEMO-LYAP-001 --version 1 --out "$(mktemp -d)/solve
 
 首页和论文核查页分别使用 [收敛轨迹](../web/phase.webp) 和 [波形核查](../web/review.webp) 两幅生成插画。构建时直接复制 WebP 原图，无需调用图像服务。标题使用随站点发布的 [Noto Serif CJK SC Bold 字体子集](../web/heading.woff2)，许可见 [SIL Open Font License](../web/OFL.txt)。子集只覆盖现有标题和导航常用字，新题名中缺少的字由系统字体补齐。
 
+### 全文解析依赖
+
+首次构建或运行静态站测试时，[构建脚本](../scripts/build_site.py)从 npm 下载固定的 [PDF.js 6.5.438](https://www.npmjs.com/package/pdfjs-dist/v/6.5.438) 归档，校验 SHA-256 后缓存到 `.lake/pdfjs-dist-6.5.438.tgz`。离线构建可预先放置同一归档。站点只发布浏览器模块、Worker、标准字体、字符映射和对应许可。PDF.js 按需从本站加载，用户文件不会发送给 npm 或 Crossref。使用 HTTPS 或回环地址预览，文件摘要依赖浏览器的 Web Crypto API。
+
+使用 Node.js 20 运行 `node --test scripts/test_paper.mjs` 可检查文本解析规则和矩阵导入。PDF 文字层读取另需在浏览器中测试。
+
 ## 公网接入检查
 
 目前的[研究台](https://leancontrolproofs.tzz1601677496.workers.dev/)使用 Cloudflare Workers 静态资源托管。从仓库根目录用本地客户端验证线上题库，运行以下命令。
@@ -97,24 +103,55 @@ python3 "$LCP" pr prepare energy-example --out ../review \
 - 二维实线性时不变系统的复算只针对用户输入的矩阵。连续系统判定迹为负且行列式为正，离散系统用二阶 Jury 判据。将十进制输入等比放大为整数后做严格比较，边界等号不满足渐近稳定条件。矩阵以行优先顺序写入核查单。
 - 页面不会下载全文、执行论文代码或调用付费模型。核查笔记和复算在当前页面内处理。切换或关闭前下载 JSON。把核查提示词交给外部 Agent 时，先检查其中的论文元数据和个人笔记。复现结果须结合原文、版本及作者回应独立复核。
 
+### 在浏览器中读取论文
+
+在 `/review/` 的「从原文提取核查线索」里选择本地 PDF、UTF-8 编码的 TXT 或 TEX，或粘贴原文。可以先按 DOI 检索并选中核查单，再附上对应文件。系统不会从 DOI 自动下载全文，也不会检查选中的论文和文件是否相符。切换论文时请先保存记录。
+
+1. 没有论文时，点击「试用示例」。先点「填入 A」，再点「填入 P」，进入 Lyapunov 不等式复算。核对时间类型、矩阵和反馈符号，点击「复算」。示例中的候选矩阵满足严格衰减条件。
+2. 使用自己的原文时，在下拉菜单中查看矩阵、定理与引理、假设和参数。页码按文件顺序从 1 开始，行号按提取出的文字计算。纯文本默认一页，用换页符分隔多页。文字层可能丢失上下标、负号或列间距，请逐项对照原页。
+3. 点击填入按钮只采用指定候选。闭环矩阵 $F$ 可填入复算器的 $A$ 栏。多组数据需要自行选择同一算例的矩阵。修改任一元素会移除该矩阵的原文引用并清除上一次复算结论。清除原文或载入新文件也会清空相关的矩阵输入。
+4. 「复制 Agent 核查任务」提供候选片段和当前核查记录。选中论文时还包含题录、主张和笔记。提示词要求 Agent 核对原文与假设，必要时在可信仓库内重放矩阵判断。向其他服务分享前请检查权限和内容。
+
+[提取器](../web/paper.mjs)用规则定位中英文标题和数值赋值片段。支持行列明确的十进制矩阵，例如 `A = [0, 2; 0, 0]`、`B = [1; 0]`、`K = [-2, 2]`、`P = [[1,0],[0,16]]` 及 LaTeX 的 `bmatrix` 和 `pmatrix`。不会求值符号表达式、执行 TeX 或猜测缺失的行列。每份最多 20 MB、200 页、200 万个文本字符，最多显示和导出 500 条线索。标题片段最多 6 行、600 字符，可能只覆盖定理的一部分。无文字页会提示先做 OCR。未找到线索不能说明论文中没有相应内容。
+
+| 导出内容 | 含义 |
+| --- | --- |
+| `extraction` | 文件名、原始文件 SHA-256（粘贴时取 UTF-8 文本摘要）、页数、候选片段及位置、空页和截断标记 |
+| `pages` | 「下载全文与线索 JSON」独有的逐页文字。文件只在本地生成。核查单和提示词只带候选片段 |
+| `matrixSource.entries` | 本次复算仍在使用的原文候选，按输入栏标记，附文件名和摘要。手动录入的矩阵没有此引用 |
+| `matrixCheck` | 用户确认并复算后的矩阵记录。含此字段且值非空的导出文件可传给下方 JSON 重放工具。重放只验证矩阵数学结论，来源和引用仍需人工复核 |
+
 ### 用 Lean 重放二维矩阵判断
 
-在论文核查页选择连续或离散系统，按行输入四个十进制数并点击「复算」。例如，离散矩阵 $A=\left(\begin{smallmatrix}0&-1\\1&0\end{smallmatrix}\right)$ 的行列式为 1，严格的 Schur 条件失败。将矩阵或系统类型改动后，页面会清除上一次结果。下载的文件有两种用途。
+在论文核查页的「二维系统矩阵复算」中选择项目，手动录入矩阵后点击「复算」。未选中论文时可点击「填入示例」体验各项检查。切换项目、系统类型、反馈符号或修改数值后，旧结果会从核查单中清除。浏览器只做精确数值计算，Lean 在本地运行。
 
-- 「下载 Lean 证明文件」生成 `MatrixReview.lean`。定理 `matrix_review` 直接断言输入矩阵满足相应谱条件或其否定。数值经整数缩放转为分数，论文元数据和笔记均不写入 Lean 源码。
-- 「导出矩阵记录 JSON」保存 `matrixCheck`。选中论文后下载的完整核查单也包含这一字段。浏览器不运行 Lean。复核他人提供的记录时，优先从 JSON 用可信仓库的脚本重建证明，避免执行来源不明的 Lean 文件。
+| 项目 | 输入与核查内容 | JSON 结果 |
+| --- | --- | --- |
+| 谱稳定性 | 对 $A$ 检查连续 Hurwitz 或离散 Schur 条件 | `stable`，保留原有无 `kind` 的格式 |
+| 矩阵正定性 | $P$ 对称、$P_{11}>0$ 且 $\det P>0$ | `kind=positive`，`positive` |
+| Lyapunov 不等式 | 离散时 $Q=P-A^\top PA$，连续时 $Q=-(A^\top P+PA)$。检查 $P,Q$ 都对称正定，并独立核对 $A$ 的谱条件 | `kind=lyapunov`，`q`、`candidate`、`residual`、`valid`、`stable` |
+| 状态反馈闭环 | $B$ 为两行一列，$K$ 为一行两列。选择 $u=Kx$ 或 $u=-Kx$，算出 $F=A+BK$ 或 $F=A-BK$ 并判断 $F$ 的谱条件 | `kind=feedback`，`feedback` 取 `+` 或 `-`，`closedLoop`、`stable` |
 
-在按项目 README 配置好的仓库中，首次使用先构建两个依赖模块。把自己导出的文件放在仓库根目录，按文件类型选择命令。JSON 重放和测试使用 Node.js 20，无需额外 npm 依赖。
+可用首题交叉核对各项结果。离散系统取 $A=\operatorname{diag}(2,0)$、$B=(1,0)^\top$、$K=(-2,2)$，选择 $u=Kx$，得到 $F=\left(\begin{smallmatrix}0&2\\0&0\end{smallmatrix}\right)$。在 Lyapunov 模式中，将 **闭环矩阵 $F$** 填入 $A$ 栏，或直接使用该模式的离散示例。
+
+- 取 $P=\operatorname{diag}(1,16)$，得到 $Q=\operatorname{diag}(1,12)$，严格条件成立。
+- 改用 $P=I$，得到 $Q=\operatorname{diag}(1,-3)$。这时 `valid` 为假，`stable` 仍为真。这个候选二次型无法保证每一步都严格衰减，闭环仍然渐近稳定。
+
+「下载 Lean 证明文件」生成 `MatrixReview.lean`。定理 `matrix_review` 证明对应的矩阵性质或其否定。对闭环和 Lyapunov 模式，还会证明输入矩阵与计算出的 $F$ 或 $Q$ 之间的等式。「导出矩阵记录 JSON」和完整核查单都包含 `matrixCheck`。复核他人的记录时，请在可信仓库中从 JSON 重建证明，避免执行来源不明的 Lean 文件。
+
+在按项目 README 配置好的仓库中，首次使用先构建 `Observers`，它同时引入两种谱判据。把导出的文件放在仓库根目录，按文件类型选择命令。JSON 重放和测试使用 Node.js 20，无需额外 npm 依赖。
 
 ```bash
-lake build --wfail ControlLib.LinearSystems.Stability.Discrete.Schur ControlLib.LinearSystems.Stability.Continuous.Hurwitz
+lake build --wfail ControlLib.LinearSystems.Observers
 lake env lean -DwarningAsError=true MatrixReview.lean
 node scripts/replay_matrix.mjs matrix-review.json
 node --test scripts/test_matrix.mjs
 ```
 
-[JSON 重放工具](../scripts/replay_matrix.mjs)只读取矩阵记录，从四个输入重算迹、行列式、判据和结论。数值按行保存为字符串，每项至多 22 个字符，不接受科学计数法。复算一致后，脚本将生成的命题送入 Lean 并检查公理清单。退出码 0 表示 `verified`，1 表示 `mismatch`，2 表示输入无效、依赖或验证出错。旧版记录若缺少迹和行列式，需重新复算再导出。
+[JSON 重放工具](../scripts/replay_matrix.mjs)只读取 `matrixCheck`，从原始输入重算全部中间矩阵、判据和结论。矩阵按行保存为十进制字符串，每项输入至多 22 个字符，不接受科学计数法。复算一致后，脚本将生成的命题送入 Lean 并检查公理清单。退出码 0 表示 `verified`，1 表示 `mismatch`，2 表示输入无效、依赖或验证出错。旧版谱记录若缺少迹和行列式，需重新复算再导出。
 
-`verified` 只表示本次谱判断通过。示例旋转矩阵得到 `verified` 和 `stable: false`，表示已证明它不满足严格 Schur 条件。核查单的论文版本、推导、参数来源及作者意图均不在这个证明范围内。
+`verified` 表示该记录的数学判断通过验证，包括判断为假的情形。核查单的论文版本、推导、参数来源及作者意图均不在证明范围内。
 
 [生成器](../web/matrix.mjs)采用项目锁定的 ControlLib v1.0 中的 [isSchur_fin_two_iff](https://github.com/AnandGokhale/ControlLib/blob/v1.0/ControlLib/LinearSystems/Stability/Discrete/Schur.lean) 和 [isHurwitz_fin_two_iff](https://github.com/AnandGokhale/ControlLib/blob/v1.0/ControlLib/LinearSystems/Stability/Continuous/Hurwitz.lean)。再用 [Mathlib 4.36.0](https://github.com/leanprover-community/mathlib4/tree/v4.36.0) 的 `Matrix.trace_fin_two_of`、`Matrix.det_fin_two_of` 和 `norm_num` 核算具体不等式。
+
+正定性证明的充分性使用 ControlLib 的 [LinearSystems.posDef_fin_two_of](https://github.com/AnandGokhale/ControlLib/blob/v1.0/ControlLib/LinearSystems/Observers.lean)，必要性使用 Mathlib 的 `Matrix.PosDef.isHermitian`、`diag_pos` 和 `det_pos`。

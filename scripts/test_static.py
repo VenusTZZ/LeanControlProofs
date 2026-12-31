@@ -38,7 +38,9 @@ class StaticPilot(unittest.TestCase):
                 html = (out / path).read_text()
                 self.assertIn(f'src="/{artwork}"', html)
                 self.assertTrue((out / artwork).is_file())
-            for asset in ("heading.woff2", "OFL.txt"):
+            for asset in ("heading.woff2", "OFL.txt", "paper.mjs", "extract.js", "pdf.min.mjs",
+                          "pdf.worker.min.mjs", "pdfjs-LICENSE.txt", "standard_fonts/FoxitSerif.pfb",
+                          "cmaps/LICENSE"):
                 self.assertTrue((out / asset).is_file())
             self.assertTrue((out / "matrix.mjs").is_file())
 
