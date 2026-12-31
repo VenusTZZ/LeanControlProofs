@@ -44,6 +44,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           source "$RUNNER_TEMP/venv/bin/activate"
           python -m pip install jsonschema==4.26.0
+          node --test scripts/test_paper.mjs
           python scripts/test_static.py -v
           python scripts/build_site.py "$RUNNER_TEMP/site"
 

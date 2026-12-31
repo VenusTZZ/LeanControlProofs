@@ -2,9 +2,12 @@
 
 import argparse
 from html import escape
+from io import BytesIO
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import shutil
+import tarfile
+from urllib.request import urlopen
 
 from leaderboard import leaderboard
 from lcp_service import ROOT, catalog, digest
@@ -82,14 +85,44 @@ def board(merged, pending):
 <ol>{''.join(rows)}</ol></section>"""
 
 
+def copy_pdfjs(out):
+    # Serve both modules locally. No third-party code or PDF content crosses
+    # origins at review time. Only read the pinned browser files from npm.
+    archive = "pdfjs-dist-6.5.438.tgz"
+    expected = "7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa"
+    cache = ROOT / ".lake" / archive
+    if cache.exists():
+        data = cache.read_bytes()
+    else:
+        with urlopen("https://registry.npmjs.org/pdfjs-dist/-/" + archive, timeout=60) as response:
+            data = response.read(12 * 1024 * 1024)
+    if digest(data) != expected:
+        raise ValueError(f"PDF.js checksum mismatch. Check the download and {cache}")
+    if not cache.exists():
+        cache.parent.mkdir(exist_ok=True)
+        cache.write_bytes(data)
+    with tarfile.open(fileobj=BytesIO(data), mode="r:gz") as package:
+        for source, target in [("build/pdf.min.mjs", "pdf.min.mjs"),
+                               ("build/pdf.worker.min.mjs", "pdf.worker.min.mjs"),
+                               ("LICENSE", "pdfjs-LICENSE.txt")]:
+            (out / target).write_bytes(package.extractfile("package/" + source).read())
+        for member in package:
+            path = PurePosixPath(member.name)
+            if member.isfile() and str(path.parent) in ("package/cmaps", "package/standard_fonts"):
+                folder = out / path.parent.name
+                folder.mkdir(exist_ok=True)
+                (folder / path.name).write_bytes(package.extractfile(member).read())
+
+
 def build(out):
     bundles = catalog()
     client = ROOT / "scripts/lcp.py"
     sha = digest(client.read_bytes())
     toolchain = (ROOT / "lean-toolchain").read_text().strip().replace("leanprover/lean4:v", "Lean ")
-    for asset in ("get-started.md", "desk.css", "desk.js", "review.js", "matrix.mjs", "_headers",
+    for asset in ("get-started.md", "desk.css", "desk.js", "review.js", "matrix.mjs", "paper.mjs", "extract.js", "_headers",
                   "heading.woff2", "OFL.txt", "phase.webp", "review.webp"):
         shutil.copyfile(WEB / asset, out / asset)
+    copy_pdfjs(out)
     shutil.copyfile(client, out / client.name)
     cache = json.loads((WEB / "merged-proofs.json").read_text())
     entries, groups, boards = [], {}, []
